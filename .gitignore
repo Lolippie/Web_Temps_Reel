@@ -1,0 +1,14 @@
+node_modules
+**/node_modules
+
+dist
+**/dist
+
+.git
+.gitignore
+
+.npm
+npm-debug.log*
+.env
+.env.*
+/generated/prisma

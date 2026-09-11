@@ -1,0 +1,12 @@
+{
+  "name": "web-temps-reel",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "back",
+    "front",
+    "shared"
+  ],
+  "description": "Application web temps réel",
+  "license": "ISC"
+}
