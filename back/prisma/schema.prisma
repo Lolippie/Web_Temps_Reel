@@ -5,8 +5,9 @@
 // Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
 
 generator client {
-  provider = "prisma-client"
-  output   = "../generated/prisma"
+  provider     = "prisma-client"
+  output       = "../generated/prisma"
+  moduleFormat = "cjs"
 }
 
 datasource db {
@@ -52,4 +53,11 @@ model Order {
   date   DateTime
   waiter User       @relation(fields: [userId], references: [id])
   userId String
+}
+
+model Reservation {
+  id         String   @id @default(uuid())
+  nameBooker String
+  howMany    Int
+  date       DateTime
 }

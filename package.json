@@ -8,5 +8,8 @@
     "shared"
   ],
   "description": "Application web temps réel",
-  "license": "ISC"
+  "license": "ISC",
+  "dependencies": {
+    "@prisma/client": "^6.19.3"
+  }
 }

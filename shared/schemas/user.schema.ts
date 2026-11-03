@@ -1,9 +1,26 @@
 import { z } from 'zod';
 
-export const userSchema = z.object({
-  role:z.enum(["manager", "waiter", "cook"]),
-  password: z.string().min(8),
+export const UserRole = {
+  CLIENT: 'client',
+  WAITER: 'waiter',
+  COOK: 'cook',
+} as const;
+
+export const userRoleSchema = z.enum([
+  UserRole.CLIENT,
+  UserRole.WAITER,
+  UserRole.COOK,
+]);
+
+export const createUserSchema = z.object({
+  role: userRoleSchema,
   name: z.string().min(1),
 });
 
-export type CreateUserDto = z.infer<typeof userSchema>;
+export const userSchema = createUserSchema.extend({
+  id: z.string().uuid(),
+});
+
+export type UserRole = z.infer<typeof userRoleSchema>;
+export type UserDto = z.infer<typeof userSchema>;
+export type CreateUserDto = z.infer<typeof createUserSchema>;
