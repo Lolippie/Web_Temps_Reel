@@ -46,18 +46,41 @@ model Meal {
 }
 
 model Order {
-  id     String     @id @default(uuid())
-  state  OrderState
-  table  Int
-  meals  Meal[]
-  date   DateTime
-  waiter User       @relation(fields: [userId], references: [id])
-  userId String
+  id      String     @id @default(uuid())
+  state   OrderState
+  table   Table      @relation(fields: [tableId], references: [id])
+  meals   Meal[]
+  date    DateTime
+  waiter  User       @relation(fields: [userId], references: [id])
+  userId  String
+  tableId String
 }
 
 model Reservation {
-  id         String   @id @default(uuid())
-  nameBooker String
-  howMany    Int
-  date       DateTime
+  id           String      @id @default(uuid())
+  nameBooker   String
+  firstNameBooker String   @default("")
+  howMany      Int
+  date         DateTime
+  guestOrders  Json        @default("[]")
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id])
+  restaurantId String
+  tables       Table[]     @relation("ReservationTables")
+}
+
+model Table {
+  id                String      @id @default(uuid())
+  maxNumberOfGuests Int
+  restaurant        Restaurant @relation(fields: [restaurantId], references: [id])
+  restaurantId      String
+  orders            Order[]
+  reservations      Reservation[] @relation("ReservationTables")
+  occupied          Boolean @default(false)
+}
+
+model Restaurant {
+  id           String      @id @default(uuid())
+  menuOptions  Json        @default("{\"drink\":[],\"starter\":[],\"mainCourse\":[],\"dessert\":[]}")
+  reservations Reservation[]
+  tables       Table[]
 }

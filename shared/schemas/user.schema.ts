@@ -4,6 +4,7 @@ export const UserRole = {
   CLIENT: 'client',
   WAITER: 'waiter',
   COOK: 'cook',
+  MANAGER: 'manager'
 } as const;
 
 export const userRoleSchema = z.enum([

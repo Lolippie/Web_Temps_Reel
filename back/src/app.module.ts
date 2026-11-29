@@ -5,9 +5,12 @@ import { UserModule } from './user/user.module';
 import { AuthModule } from './auth/auth.module';
 import { OrderModule } from './order/order.module';
 import { ReservationModule } from './reservation/reservation.module';
+import { TablesModule } from './tables/tables.module';
+import { RestaurantModule } from './restaurant/restaurant.module';
+import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
-  imports: [UserModule, AuthModule, OrderModule, ReservationModule],
+  imports: [UserModule, AuthModule, OrderModule, ReservationModule, TablesModule, RestaurantModule, PrismaModule],
   controllers: [AppController],
   providers: [AppService],
 })
