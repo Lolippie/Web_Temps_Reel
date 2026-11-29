@@ -1,12 +1,10 @@
 import { Module } from '@nestjs/common';
-import { ReservationService } from './reservation.service';
+import { TablesModule } from '../tables/tables.module';
 import { ReservationController } from './reservation.controller';
-import { RestaurantModule } from 'src/restaurant/restaurant.module';
-import { PrismaModule } from 'src/prisma/prisma.module';
-import { TablesModule } from 'src/tables/tables.module';
+import { ReservationService } from './reservation.service';
 
 @Module({
-  imports: [RestaurantModule, PrismaModule, TablesModule],
+  imports: [TablesModule],
   controllers: [ReservationController],
   providers: [ReservationService],
 })

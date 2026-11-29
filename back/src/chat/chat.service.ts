@@ -6,6 +6,7 @@ import {
 import {
   CHAT_HISTORY_LIMIT,
   censorText,
+  cookCategoriesSchema,
   normalizeWord,
   type BannedWordDto,
   type ChatMessageDto,
@@ -40,6 +41,7 @@ export class ChatService {
       firstName: user.firstName,
       lastName: user.lastName,
       role,
+      categories: cookCategoriesSchema.catch([]).parse(user.categories),
     };
   }
 

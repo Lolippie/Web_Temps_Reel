@@ -4,22 +4,32 @@ import {
   Delete,
   Get,
   Param,
+  Patch,
   Post,
   Sse,
 } from '@nestjs/common';
-import { createUserSchema, type CreateUserDto } from '@web-temps-reel/shared';
+import {
+  createUserSchema,
+  updateCookCategoriesSchema,
+  type ParsedCreateUserDto,
+  type UpdateCookCategoriesDto,
+} from '@web-temps-reel/shared';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
+import { EventBus } from '../realtime/event-bus';
 import { UserService } from './user.service';
 
 @Controller('user')
 export class UserController {
-  constructor(private readonly userService: UserService) {}
+  constructor(
+    private readonly userService: UserService,
+    private readonly events: EventBus,
+  ) {}
 
   @Post()
   create(
-    @Body(new ZodValidationPipe(createUserSchema)) createUserDto: CreateUserDto,
+    @Body(new ZodValidationPipe(createUserSchema)) body: ParsedCreateUserDto,
   ) {
-    return this.userService.create(createUserDto);
+    return this.userService.create(body);
   }
 
   @Get()
@@ -29,13 +39,23 @@ export class UserController {
 
   // Déclaré avant ':id', sinon GET /user/events est capturé par findOne.
   @Sse('events')
-  events() {
-    return this.userService.getEvents();
+  stream() {
+    return this.events.stream('users');
   }
 
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.userService.findOne(id);
+  }
+
+  /** Types de plats d'un cuisinier (manager). */
+  @Patch(':id/categories')
+  updateCategories(
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(updateCookCategoriesSchema))
+    body: UpdateCookCategoriesDto,
+  ) {
+    return this.userService.updateCategories(id, body.categories);
   }
 
   @Delete(':id')

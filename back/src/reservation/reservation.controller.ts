@@ -1,29 +1,31 @@
 import {
-  Controller,
-  Get,
-  Post,
   Body,
-  Patch,
-  Param,
+  Controller,
   Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
   Sse,
 } from '@nestjs/common';
-import { ReservationService } from './reservation.service';
-import type {
-  CreateReservationDto,
-  UpdateReservationDto,
-} from '@web-temps-reel/shared';
-import { Observable } from 'rxjs';
 import {
   createReservationSchema,
-  type SseEvent,
+  createWalkInSchema,
   updateReservationSchema,
+  type CreateReservationDto,
+  type CreateWalkInDto,
+  type UpdateReservationDto,
 } from '@web-temps-reel/shared';
-import { ZodValidationPipe } from 'src/common/zod-validation.pipe';
+import { ZodValidationPipe } from '../common/zod-validation.pipe';
+import { EventBus } from '../realtime/event-bus';
+import { ReservationService } from './reservation.service';
 
 @Controller('reservation')
 export class ReservationController {
-  constructor(private readonly reservationService: ReservationService) {}
+  constructor(
+    private readonly reservationService: ReservationService,
+    private readonly events: EventBus,
+  ) {}
 
   @Post()
   create(
@@ -33,6 +35,14 @@ export class ReservationController {
     return this.reservationService.create(body);
   }
 
+  /** Clients sans réservation installés par un serveur. */
+  @Post('walk-in')
+  createWalkIn(
+    @Body(new ZodValidationPipe(createWalkInSchema)) body: CreateWalkInDto,
+  ) {
+    return this.reservationService.createWalkIn(body);
+  }
+
   @Get()
   findAll() {
     return this.reservationService.findAll();
@@ -40,13 +50,23 @@ export class ReservationController {
 
   // Doit être déclaré avant ':id', sinon GET /reservation/events est capturé par findOne.
   @Sse('events')
-  events(): Observable<SseEvent> {
-    return this.reservationService.getEvents();
+  stream() {
+    return this.events.stream('reservations');
   }
 
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.reservationService.findOne(id);
+  }
+
+  @Post(':id/seat')
+  seat(@Param('id') id: string) {
+    return this.reservationService.seat(id);
+  }
+
+  @Post(':id/complete')
+  complete(@Param('id') id: string) {
+    return this.reservationService.complete(id);
   }
 
   @Patch(':id')

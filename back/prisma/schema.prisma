@@ -21,66 +21,94 @@ enum Role {
   COOK
 }
 
-enum OrderState {
-  VALIDATION
+enum ReservationStatus {
+  CONFIRMED
+  SEATED
+  COMPLETED
+  NO_SHOW
+}
+
+enum OrderItemStatus {
+  TODO
   IN_PROGRESS
   READY
   SERVED
-  CANCELED
 }
 
 model User {
-  id     String  @id @default(uuid())
-  role      Role
-  firstName String
-  lastName  String
-  orders    Order[]
-}
-
-model Meal {
-  id          String  @id @default(uuid())
-  name        String
-  quantity    Int
-  price       Float
-  description String
-  orders      Order[]
+  id           String        @id @default(uuid())
+  role         Role
+  firstName    String
+  lastName     String
+  // Types de plats d'un cuisinier : drink, starter, mainCourse, dessert
+  categories   String[]      @default([])
+  tables       Table[]       @relation("WaiterTables")
+  reservations Reservation[] @relation("WaiterReservations")
+  orders       Order[]
 }
 
 model Order {
-  id      String     @id @default(uuid())
-  state   OrderState
-  table   Table      @relation(fields: [tableId], references: [id])
-  meals   Meal[]
-  date    DateTime
-  waiter  User       @relation(fields: [userId], references: [id])
-  userId  String
-  tableId String
+  id            String      @id @default(uuid())
+  reservation   Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  reservationId String
+  waiter        User?       @relation(fields: [waiterId], references: [id], onDelete: SetNull)
+  waiterId      String?
+  // Copie du nom : la commande reste lisible si le profil est supprimé
+  waiterName    String
+  createdAt     DateTime    @default(now())
+  items         OrderItem[]
+
+  @@index([createdAt])
+}
+
+model OrderItem {
+  id                 String          @id @default(uuid())
+  order              Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId            String
+  category           String
+  name               String
+  quantity           Int
+  removedIngredients String[]        @default([])
+  status             OrderItemStatus @default(TODO)
+  updatedAt          DateTime        @updatedAt
+
+  @@index([status])
 }
 
 model Reservation {
-  id           String      @id @default(uuid())
-  nameBooker   String
-  firstNameBooker String   @default("")
-  howMany      Int
-  date         DateTime
-  restaurant   Restaurant @relation(fields: [restaurantId], references: [id])
-  restaurantId String
-  tables       Table[]     @relation("ReservationTables")
+  id              String            @id @default(uuid())
+  nameBooker      String
+  firstNameBooker String            @default("")
+  howMany         Int
+  date            DateTime
+  status          ReservationStatus @default(CONFIRMED)
+  seatedAt        DateTime?
+  restaurant      Restaurant        @relation(fields: [restaurantId], references: [id])
+  restaurantId    String
+  tables          Table[]           @relation("ReservationTables")
+  waiter          User?             @relation("WaiterReservations", fields: [waiterId], references: [id], onDelete: SetNull)
+  waiterId        String?
+  orders          Order[]
+
+  @@index([date])
 }
 
 model Table {
-  id                String      @id @default(uuid())
+  id                String        @id @default(uuid())
+  number            Int           @unique
   maxNumberOfGuests Int
-  restaurant        Restaurant @relation(fields: [restaurantId], references: [id])
+  restaurant        Restaurant    @relation(fields: [restaurantId], references: [id])
   restaurantId      String
-  orders            Order[]
   reservations      Reservation[] @relation("ReservationTables")
-  occupied          Boolean @default(false)
+  occupied          Boolean       @default(false)
+  waiter            User?         @relation("WaiterTables", fields: [waiterId], references: [id], onDelete: SetNull)
+  waiterId          String?
+  retiring          Boolean       @default(false)
 }
 
 model Restaurant {
-  id           String      @id @default(uuid())
-  menuOptions  Json        @default("{\"drink\":[],\"starter\":[],\"mainCourse\":[],\"dessert\":[]}")
+  id           String        @id @default(uuid())
+  menuOptions  Json          @default("{\"drink\":[],\"starter\":[],\"mainCourse\":[],\"dessert\":[]}")
   reservations Reservation[]
   tables       Table[]
 }

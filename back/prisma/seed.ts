@@ -13,20 +13,33 @@ async function main() {
   const restaurant = await prisma.restaurant.create({
     data: {
       menuOptions: {
-        drink: ['Eau', 'Jus de pomme', 'Soda'],
-        starter: ['Salade composée', 'Soupe du jour'],
-        mainCourse: ['Poulet rôti', 'Risotto aux légumes'],
-        dessert: ['Tarte aux pommes', 'Mousse au chocolat'],
+        drink: [
+          { name: 'Eau', ingredients: [] },
+          { name: 'Jus de pomme', ingredients: [] },
+          { name: 'Soda', ingredients: ['glaçons', 'citron'] },
+        ],
+        starter: [
+          { name: 'Salade composée', ingredients: ['tomate', 'œuf', 'thon', 'noix'] },
+          { name: 'Soupe du jour', ingredients: ['crème', 'croûtons'] },
+        ],
+        mainCourse: [
+          { name: 'Poulet rôti', ingredients: ['frites', 'sauce', 'salade'] },
+          { name: 'Risotto aux légumes', ingredients: ['parmesan', 'champignons', 'beurre'] },
+        ],
+        dessert: [
+          { name: 'Tarte aux pommes', ingredients: ['pâte feuilletée', 'crème fraîche'] },
+          { name: 'Mousse au chocolat', ingredients: ['œuf', 'éclats de noisette'] },
+        ],
       },
     },
   });
 
   await prisma.table.createMany({
     data: [
-      { maxNumberOfGuests: 2, restaurantId: restaurant.id },
-      { maxNumberOfGuests: 4, restaurantId: restaurant.id },
-      { maxNumberOfGuests: 4, restaurantId: restaurant.id },
-      { maxNumberOfGuests: 6, restaurantId: restaurant.id },
+      { number: 1, maxNumberOfGuests: 2, restaurantId: restaurant.id },
+      { number: 2, maxNumberOfGuests: 4, restaurantId: restaurant.id },
+      { number: 3, maxNumberOfGuests: 4, restaurantId: restaurant.id },
+      { number: 4, maxNumberOfGuests: 6, restaurantId: restaurant.id },
     ],
   });
 

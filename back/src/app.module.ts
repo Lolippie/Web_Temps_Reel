@@ -9,9 +9,20 @@ import { TablesModule } from './tables/tables.module';
 import { RestaurantModule } from './restaurant/restaurant.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { ChatModule } from './chat/chat.module';
+import { RealtimeModule } from './realtime/realtime.module';
 
 @Module({
-  imports: [UserModule, AuthModule, OrderModule, ReservationModule, TablesModule, RestaurantModule, PrismaModule, ChatModule],
+  imports: [
+    UserModule,
+    AuthModule,
+    OrderModule,
+    ReservationModule,
+    TablesModule,
+    RestaurantModule,
+    PrismaModule,
+    RealtimeModule,
+    ChatModule,
+  ],
   controllers: [AppController],
   providers: [AppService],
 })

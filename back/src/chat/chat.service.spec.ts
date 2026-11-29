@@ -64,7 +64,13 @@ describe('ChatService', () => {
     await service.addBannedWord('Débile');
 
     const message = await service.postMessage(
-      { id: 'u-1', firstName: 'Léa', lastName: 'Martin', role: 'cook' },
+      {
+        id: 'u-1',
+        firstName: 'Léa',
+        lastName: 'Martin',
+        role: 'cook',
+        categories: ['starter'],
+      },
       'Commande débile en table 4',
     );
 

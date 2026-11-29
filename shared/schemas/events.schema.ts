@@ -10,3 +10,6 @@ export const RESERVATION_EVENTS = {
   UPDATED: 'reservation-updated',
   DELETED: 'reservation-deleted',
 } as const;
+
+/** Canaux d'événements temps réel côté back (un flux SSE par canal). */
+export type RealtimeChannel = 'reservations' | 'tables' | 'users' | 'orders';

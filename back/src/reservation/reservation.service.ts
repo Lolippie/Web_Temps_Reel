@@ -2,207 +2,350 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  OnModuleDestroy,
+  OnModuleInit,
 } from '@nestjs/common';
-import { Prisma } from '../../generated/prisma/client';
 import {
+  allocateTables,
+  canBeSeated,
+  NO_SHOW_DELAY_MS,
+  pickResponsibleWaiter,
   RESERVATION_ERROR_CODES,
-  RESERVATION_EVENTS,
-  type SseEvent,
   RESERVATION_ERROR_MESSAGES,
+  RESERVATION_EVENTS,
+  WALK_IN_NAME,
+  type CreateReservationDto,
+  type CreateWalkInDto,
+  type ReservationDto,
+  type UpdateReservationDto,
 } from '@web-temps-reel/shared';
-import { Subject } from 'rxjs';
+import { Prisma, ReservationStatus } from '../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import type {
-  CreateReservationDto,
-  UpdateReservationDto,
-} from '@web-temps-reel/shared';
+import { EventBus } from '../realtime/event-bus';
+import { reservationStatusFromDb } from '../realtime/status.mapper';
+import { TableAvailabilityNotifier } from '../realtime/table-availability.notifier';
+import { TablesService } from '../tables/tables.service';
 import {
-  reservationOverlapWindow,
-  selectTablesForReservation,
-  TableCapacity,
-} from '../tables/table-allocation';
-import { TableAvailabilityNotifier } from '../tables/table-availability.notifier';
+  RESERVATION_WITH_TABLES,
+  toReservationDto,
+} from './reservation.mapper';
 
-export { selectTablesForReservation };
+/** Fréquence de passage automatique des retardataires en « absente ». */
+const NO_SHOW_SWEEP_INTERVAL_MS = 60 * 1000;
+
+type Db = Prisma.TransactionClient;
 
 @Injectable()
-export class ReservationService {
-  private readonly events$ = new Subject<SseEvent>();
+export class ReservationService implements OnModuleInit, OnModuleDestroy {
+  private noShowTimer?: ReturnType<typeof setInterval>;
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly tablesService: TablesService,
     private readonly tableAvailability: TableAvailabilityNotifier,
+    private readonly events: EventBus,
   ) {}
 
-  async create(createReservationDto: CreateReservationDto) {
-    const reservation = await this.prisma.$transaction(async (tx) => {
-      const restaurant = await tx.restaurant.findFirst({
-        select: { id: true },
-      });
-
-      if (!restaurant) {
-        throw new NotFoundException('Aucun restaurant trouvé');
-      }
-
-      await tx.$queryRaw`SELECT "id" FROM "Restaurant" WHERE "id" = ${restaurant.id} FOR UPDATE`;
-
-      const tables = await this.findAvailableTables(
-        tx,
-        restaurant.id,
-        createReservationDto.date,
-        createReservationDto.howMany,
+  onModuleInit(): void {
+    this.noShowTimer = setInterval(() => {
+      void this.markNoShows().catch((error: unknown) =>
+        console.error('Passage des absents impossible', error),
       );
+    }, NO_SHOW_SWEEP_INTERVAL_MS);
+  }
+
+  onModuleDestroy(): void {
+    clearInterval(this.noShowTimer);
+  }
+
+  // --- Réservation client ---
+
+  async create(dto: CreateReservationDto): Promise<ReservationDto> {
+    const date = new Date(dto.date);
+    const reservation = await this.prisma.$transaction(async (tx) => {
+      const restaurantId = await this.lockRestaurant(tx);
+      const allocation = await this.allocate(tx, date, dto.howMany);
 
       return tx.reservation.create({
         data: {
-          ...createReservationDto,
-          restaurantId: restaurant.id,
-          tables: {
-            connect: tables.map(({ id }) => ({ id })),
-          },
+          nameBooker: dto.nameBooker,
+          firstNameBooker: dto.firstNameBooker,
+          howMany: dto.howMany,
+          date,
+          restaurantId,
+          waiterId: allocation.waiterId,
+          tables: { connect: allocation.tables.map(({ id }) => ({ id })) },
         },
+        include: RESERVATION_WITH_TABLES,
       });
     });
 
-    this.emit(RESERVATION_EVENTS.CREATED, reservation);
-    this.tableAvailability.notifyChange();
-    return reservation;
+    return this.publish(RESERVATION_EVENTS.CREATED, reservation);
   }
 
-  findAll() {
-    return this.prisma.reservation.findMany({
-      orderBy: {
-        id: 'asc',
-      },
+  async findAll(): Promise<ReservationDto[]> {
+    const reservations = await this.prisma.reservation.findMany({
+      orderBy: { date: 'asc' },
+      include: RESERVATION_WITH_TABLES,
     });
+    return reservations.map(toReservationDto);
   }
 
-  getLength() {
-    return this.prisma.reservation.count();
+  async findOne(id: string): Promise<ReservationDto> {
+    return toReservationDto(await this.findReservation(this.prisma, id));
   }
 
-  findOne(id: string) {
-    return this.prisma.reservation.findUnique({
-      where: {
-        id,
-      },
-    });
-  }
-
-  async update(id: string, updateReservationDto: UpdateReservationDto) {
+  async update(id: string, dto: UpdateReservationDto): Promise<ReservationDto> {
     const allocationChanged =
-      updateReservationDto.date !== undefined ||
-      updateReservationDto.howMany !== undefined;
+      dto.date !== undefined || dto.howMany !== undefined;
 
-    const reservation = allocationChanged
-      ? await this.prisma.$transaction(async (tx) => {
-          const reservationForLock = await tx.reservation.findUnique({
-            where: { id },
-          });
+    const reservation = await this.prisma.$transaction(async (tx) => {
+      await this.lockRestaurant(tx);
+      const current = await this.findReservation(tx, id);
+      const data: Prisma.ReservationUpdateInput = {
+        nameBooker: dto.nameBooker,
+        firstNameBooker: dto.firstNameBooker,
+        howMany: dto.howMany,
+        date: dto.date === undefined ? undefined : new Date(dto.date),
+      };
 
-          if (!reservationForLock) {
-            throw new NotFoundException('Réservation introuvable');
-          }
+      if (allocationChanged) {
+        const allocation = await this.allocate(
+          tx,
+          dto.date === undefined ? current.date : new Date(dto.date),
+          dto.howMany ?? current.howMany,
+          current.id,
+        );
+        data.waiter = allocation.waiterId
+          ? { connect: { id: allocation.waiterId } }
+          : { disconnect: true };
+        data.tables = {
+          set: allocation.tables.map(({ id: t }) => ({ id: t })),
+        };
+      }
 
-          await tx.$queryRaw`SELECT "id" FROM "Restaurant" WHERE "id" = ${reservationForLock.restaurantId} FOR UPDATE`;
+      return tx.reservation.update({
+        where: { id },
+        data,
+        include: RESERVATION_WITH_TABLES,
+      });
+    });
 
-          const currentReservation = await tx.reservation.findUnique({
-            where: { id },
-          });
-          if (!currentReservation) {
-            throw new NotFoundException('Réservation introuvable');
-          }
+    return this.publish(RESERVATION_EVENTS.UPDATED, reservation);
+  }
 
-          const date = updateReservationDto.date ?? currentReservation.date;
-          const howMany =
-            updateReservationDto.howMany ?? currentReservation.howMany;
-          const tables = await this.findAvailableTables(
-            tx,
-            currentReservation.restaurantId,
-            date,
-            howMany,
-            currentReservation.id,
-          );
+  async remove(id: string): Promise<{ id: string }> {
+    const reservation = await this.findReservation(this.prisma, id);
+    await this.prisma.reservation.delete({ where: { id } });
 
-          return tx.reservation.update({
-            where: { id },
-            data: {
-              ...updateReservationDto,
-              tables: {
-                set: tables.map(({ id: tableId }) => ({ id: tableId })),
-              },
-            },
-          });
-        })
-      : await this.prisma.reservation.update({
-          where: { id },
-          data: updateReservationDto,
-        });
-
-    this.emit(RESERVATION_EVENTS.UPDATED, reservation);
-    if (allocationChanged) {
-      this.tableAvailability.notifyChange();
+    if (reservation.status === ReservationStatus.SEATED) {
+      const tables = await this.tablesService.setOccupied(
+        this.prisma,
+        reservation.tables.map(({ id: tableId }) => tableId),
+        false,
+      );
+      this.tablesService.publishTables(tables);
     }
-    return reservation;
-  }
 
-  async remove(id: string) {
-    const reservation = await this.prisma.reservation.delete({
-      where: {
-        id,
-      },
-    });
-
-    this.emit(RESERVATION_EVENTS.DELETED, {
-      id: reservation.id,
-    });
+    this.events.emit('reservations', RESERVATION_EVENTS.DELETED, { id });
     this.tableAvailability.notifyChange();
-
-    return reservation;
+    return { id };
   }
 
-  getEvents() {
-    return this.events$.asObservable();
+  // --- Salle (serveur) ---
+
+  /** Les clients sont arrivés : réservation installée, tables occupées. */
+  async seat(id: string): Promise<ReservationDto> {
+    const now = new Date();
+    const { reservation, tables } = await this.prisma.$transaction(
+      async (tx) => {
+        const current = await this.findReservation(tx, id);
+        if (
+          !canBeSeated(
+            { ...current, status: reservationStatusFromDb(current.status) },
+            now,
+          )
+        ) {
+          this.throwInvalidStatus();
+        }
+
+        const updated = await tx.reservation.update({
+          where: { id },
+          data: { status: ReservationStatus.SEATED, seatedAt: now },
+          include: RESERVATION_WITH_TABLES,
+        });
+        const occupied = await this.tablesService.setOccupied(
+          tx,
+          updated.tables.map(({ id: tableId }) => tableId),
+          true,
+        );
+        return { reservation: updated, tables: occupied };
+      },
+    );
+
+    this.tablesService.publishTables(tables);
+    return this.publish(RESERVATION_EVENTS.UPDATED, reservation);
   }
 
-  private async findAvailableTables(
-    tx: Prisma.TransactionClient,
-    restaurantId: string,
+  /** Les clients sont partis : réservation terminée, tables libérées. */
+  async complete(id: string): Promise<ReservationDto> {
+    const { reservation, tables } = await this.prisma.$transaction(
+      async (tx) => {
+        const current = await this.findReservation(tx, id);
+        if (current.status !== ReservationStatus.SEATED) {
+          this.throwInvalidStatus();
+        }
+
+        const updated = await tx.reservation.update({
+          where: { id },
+          data: { status: ReservationStatus.COMPLETED },
+          include: RESERVATION_WITH_TABLES,
+        });
+        const freed = await this.tablesService.setOccupied(
+          tx,
+          updated.tables.map(({ id: tableId }) => tableId),
+          false,
+        );
+        return { reservation: updated, tables: freed };
+      },
+    );
+
+    this.tablesService.publishTables(tables);
+    return this.publish(RESERVATION_EVENTS.UPDATED, reservation);
+  }
+
+  /** Clients sans réservation installés directement sur des tables libres. */
+  async createWalkIn(dto: CreateWalkInDto): Promise<ReservationDto> {
+    const now = new Date();
+    const { reservation, tables } = await this.prisma.$transaction(
+      async (tx) => {
+        const restaurantId = await this.lockRestaurant(tx);
+        const { freeTables, reservationsByWaiter } =
+          await this.tablesService.findFreeTables(tx, now, dto.howMany, {
+            now,
+          });
+
+        const chosen = freeTables.filter(({ id }) => dto.tableIds.includes(id));
+        const capacity = chosen.reduce(
+          (total, table) => total + table.maxNumberOfGuests,
+          0,
+        );
+        if (chosen.length !== dto.tableIds.length || capacity < dto.howMany) {
+          throw new ConflictException({
+            code: RESERVATION_ERROR_CODES.TABLES_NOT_FREE,
+            message: RESERVATION_ERROR_MESSAGES.TABLES_NOT_FREE,
+          });
+        }
+
+        const created = await tx.reservation.create({
+          data: {
+            nameBooker: WALK_IN_NAME,
+            firstNameBooker: '—',
+            howMany: dto.howMany,
+            date: now,
+            seatedAt: now,
+            status: ReservationStatus.SEATED,
+            restaurantId,
+            waiterId: pickResponsibleWaiter(chosen, reservationsByWaiter),
+            tables: { connect: chosen.map(({ id }) => ({ id })) },
+          },
+          include: RESERVATION_WITH_TABLES,
+        });
+        const occupied = await this.tablesService.setOccupied(
+          tx,
+          dto.tableIds,
+          true,
+        );
+        return { reservation: created, tables: occupied };
+      },
+    );
+
+    this.tablesService.publishTables(tables);
+    return this.publish(RESERVATION_EVENTS.CREATED, reservation);
+  }
+
+  /** Clients non arrivés 1 h après l'heure : réservation absente, tables rendues. */
+  async markNoShows(now = new Date()): Promise<number> {
+    const late = await this.prisma.reservation.findMany({
+      where: {
+        status: ReservationStatus.CONFIRMED,
+        date: { lt: new Date(now.getTime() - NO_SHOW_DELAY_MS) },
+      },
+      select: { id: true },
+    });
+
+    for (const { id } of late) {
+      const reservation = await this.prisma.reservation.update({
+        where: { id },
+        data: { status: ReservationStatus.NO_SHOW },
+        include: RESERVATION_WITH_TABLES,
+      });
+      this.publish(RESERVATION_EVENTS.UPDATED, reservation);
+    }
+    return late.length;
+  }
+
+  // --- Interne ---
+
+  private async allocate(
+    tx: Db,
     date: Date,
     howMany: number,
     excludeReservationId?: string,
-  ): Promise<TableCapacity[]> {
-    const { start, end } = reservationOverlapWindow(date);
-    const availableTables = await tx.table.findMany({
-      where: {
-        restaurantId,
-        reservations: {
-          none: {
-            date: { gt: start, lt: end },
-            ...(excludeReservationId
-              ? { id: { not: excludeReservationId } }
-              : {}),
-          },
-        },
-      },
-      select: {
-        id: true,
-        maxNumberOfGuests: true,
-      },
-    });
-
-    const selectedTables = selectTablesForReservation(availableTables, howMany);
-    if (!selectedTables) {
+  ) {
+    const { freeTables, reservationsByWaiter } =
+      await this.tablesService.findFreeTables(tx, date, howMany, {
+        excludeReservationId,
+      });
+    const allocation = allocateTables(
+      freeTables,
+      howMany,
+      reservationsByWaiter,
+    );
+    if (!allocation) {
       throw new ConflictException({
         code: RESERVATION_ERROR_CODES.NO_TABLES_AVAILABLE,
         message: RESERVATION_ERROR_MESSAGES.NO_TABLES_AVAILABLE,
       });
     }
-
-    return selectedTables;
+    return allocation;
   }
 
-  private emit(type: string, data: unknown) {
-    this.events$.next({ type, data });
+  /** Verrou : une seule attribution de tables à la fois. */
+  private async lockRestaurant(tx: Db): Promise<string> {
+    const restaurant = await tx.restaurant.findFirst({ select: { id: true } });
+    if (!restaurant) {
+      throw new NotFoundException('Aucun restaurant trouvé');
+    }
+    await tx.$queryRaw`SELECT "id" FROM "Restaurant" WHERE "id" = ${restaurant.id} FOR UPDATE`;
+    return restaurant.id;
+  }
+
+  private async findReservation(db: Db, id: string) {
+    const reservation = await db.reservation.findUnique({
+      where: { id },
+      include: RESERVATION_WITH_TABLES,
+    });
+    if (!reservation) {
+      throw new NotFoundException('Réservation introuvable');
+    }
+    return reservation;
+  }
+
+  private throwInvalidStatus(): never {
+    throw new ConflictException({
+      code: RESERVATION_ERROR_CODES.INVALID_STATUS,
+      message: RESERVATION_ERROR_MESSAGES.INVALID_STATUS,
+    });
+  }
+
+  private publish(
+    type: string,
+    reservation: Parameters<typeof toReservationDto>[0],
+  ): ReservationDto {
+    const dto = toReservationDto(reservation);
+    this.events.emit('reservations', type, dto);
+    this.tableAvailability.notifyChange();
+    return dto;
   }
 }

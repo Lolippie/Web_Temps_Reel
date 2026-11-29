@@ -1,19 +1,49 @@
-import { Controller, Get, Param, Query, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Res,
+  Sse,
+} from '@nestjs/common';
 import type { Response } from 'express';
 import {
+  createTableSchema,
   tableAvailabilityQuerySchema,
+  updateTableSchema,
+  type CreateTableDto,
   type TableAvailabilityQuery,
+  type UpdateTableDto,
 } from '@web-temps-reel/shared';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
+import { EventBus } from '../realtime/event-bus';
 import { TablesService } from './tables.service';
 
 @Controller('tables')
 export class TablesController {
-  constructor(private readonly tablesService: TablesService) {}
+  constructor(
+    private readonly tablesService: TablesService,
+    private readonly events: EventBus,
+  ) {}
 
   @Get()
   findAll() {
     return this.tablesService.findAll();
+  }
+
+  @Post()
+  create(@Body(new ZodValidationPipe(createTableSchema)) body: CreateTableDto) {
+    return this.tablesService.create(body);
+  }
+
+  /** SSE : création, modification (occupation, zone, retrait), suppression. */
+  @Sse('events')
+  stream() {
+    return this.events.stream('tables');
   }
 
   /**
@@ -37,8 +67,16 @@ export class TablesController {
     );
   }
 
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.tablesService.findOne(id);
+  @Patch(':id')
+  update(
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(updateTableSchema)) body: UpdateTableDto,
+  ) {
+    return this.tablesService.update(id, body);
+  }
+
+  @Delete(':id')
+  remove(@Param('id') id: string) {
+    return this.tablesService.remove(id);
   }
 }
