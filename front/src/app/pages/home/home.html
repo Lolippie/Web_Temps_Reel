@@ -1,66 +1,127 @@
 <main class="home">
-  <!-- Hero -->
+  <!-- Accueil -->
   <section class="hero">
-    <p class="badge">Réservation en ligne</p>
-    <h1>Réservez votre table en quelques clics</h1>
-    <p class="hero-text">
-      Choisissez la date, l’heure et le nombre de convives : votre table est
-      confirmée instantanément, sans appel ni attente.
-    </p>
-    <a class="btn" routerLink="/reservation">Réserver une table</a>
+    <div class="hero__text">
+      <p class="hero__script">Bienvenue à</p>
+      <h1>La Galette Bretonne</h1>
+      <p class="hero__lead">
+        La crêperie où tout se passe en temps réel : de la réservation du client jusqu'à la galette servie
+        à table, chaque membre de l'équipe voit la salle et les commandes évoluer à l'instant.
+      </p>
+      <div class="hero__actions">
+        <a class="btn" routerLink="/client-dashboard">Réserver une table</a>
+        <a class="btn btn--ghost" routerLink="/waiter">Espace équipe</a>
+      </div>
+    </div>
+    <img class="hero__logo" src="logo.jpg" alt="Logo La Galette Bretonne, crêpes et galettes traditionnelles" />
   </section>
 
-  <!-- Comment ça marche -->
-  <section class="steps" aria-labelledby="steps-title">
-    <h2 id="steps-title">Comment ça marche ?</h2>
+  <!-- Les rôles -->
+  <section class="section" aria-labelledby="roles-title">
+    <p class="section__script">Une appli, quatre métiers</p>
+    <h2 id="roles-title">Qui fait quoi ?</h2>
 
-    <ol class="cards">
-      <li class="card">
-        <span class="step-number">1</span>
-        <h3>Remplissez le formulaire</h3>
-        <p>Indiquez votre nom et le nombre de personnes.</p>
+    <ul class="roles">
+      <li class="role">
+        <span class="role__icon" aria-hidden="true">🗓️</span>
+        <h3>Client</h3>
+        <p>
+          Réserve en indiquant son nom, le nombre de couverts, la date et l'heure. La disponibilité des tables
+          s'affiche en direct pendant qu'il choisit son créneau.
+        </p>
+        <a routerLink="/client-dashboard">Réserver →</a>
       </li>
-      <li class="card">
-        <span class="step-number">2</span>
-        <h3>Choisissez un créneau</h3>
-        <p>Sélectionnez la date et l’heure qui vous conviennent.</p>
+      <li class="role">
+        <span class="role__icon" aria-hidden="true">🍽️</span>
+        <h3>Serveur</h3>
+        <p>
+          Suit le plan de salle (ses tables en avant), installe les réservations et les clients de passage,
+          prend les commandes en étapes, retire les ingrédients pour les allergies et sert les plats prêts.
+        </p>
+        <a routerLink="/waiter">Board serveur →</a>
       </li>
-      <li class="card">
-        <span class="step-number">3</span>
-        <h3>Recevez la confirmation</h3>
-        <p>Votre réservation est validée avec une référence unique.</p>
+      <li class="role">
+        <span class="role__icon" aria-hidden="true">🥞</span>
+        <h3>Cuisinier</h3>
+        <p>
+          Reçoit les tickets de ses postes (entrées, plats, desserts ou boissons), les passe en préparation
+          puis en « prêt » pour prévenir le serveur.
+        </p>
+        <a routerLink="/cook-dashboard">Board cuisine →</a>
       </li>
-    </ol>
-  </section>
-
-  <!-- Avantages -->
-  <section class="features" aria-labelledby="features-title">
-    <h2 id="features-title">Pourquoi réserver chez nous ?</h2>
-
-    <ul class="cards">
-      <li class="card">
-        <h3>Rapide</h3>
-        <p>Moins d’une minute pour réserver, de jour comme de nuit.</p>
-      </li>
-      <li class="card">
-        <h3>Simple</h3>
-        <p>Un formulaire clair, sans création de compte.</p>
-      </li>
-      <li class="card">
-        <h3>Fiable</h3>
-        <p>Une confirmation immédiate pour venir l’esprit tranquille.</p>
+      <li class="role">
+        <span class="role__icon" aria-hidden="true">📋</span>
+        <h3>Manager</h3>
+        <p>
+          Gère l'équipe et les postes des cuisiniers, les tables et les zones des serveurs, le menu et ses
+          ingrédients, et modère le chat de l'équipe.
+        </p>
+        <a routerLink="/manager-dashboard">Board manager →</a>
       </li>
     </ul>
   </section>
 
-  <!-- Appel à l'action final -->
+  <!-- Parcours d'une table -->
+  <section class="section section--alt" aria-labelledby="journey-title">
+    <p class="section__script">De la réservation à la crêpe</p>
+    <h2 id="journey-title">Le parcours d'une table</h2>
+
+    <ol class="journey">
+      <li>
+        <strong>Réservation</strong>
+        <span>Les tables sont attribuées automatiquement dans la zone du serveur le plus disponible.</span>
+      </li>
+      <li>
+        <strong>Installation</strong>
+        <span>Possible 30 min avant ; sans nouvelles des clients au bout d'1 h, la table est libérée.</span>
+      </li>
+      <li>
+        <strong>Commande</strong>
+        <span>Boissons et entrées, plats, puis desserts — avec les ingrédients retirés si besoin.</span>
+      </li>
+      <li>
+        <strong>En cuisine</strong>
+        <span>Chaque cuisinier voit les lignes de ses postes et les marque prêtes.</span>
+      </li>
+      <li>
+        <strong>Service</strong>
+        <span>Le serveur est prévenu, sert, puis libère la table pour les suivants.</span>
+      </li>
+    </ol>
+  </section>
+
+  <!-- Temps réel -->
+  <section class="section" aria-labelledby="realtime-title">
+    <p class="section__script">Sous le capot</p>
+    <h2 id="realtime-title">Quatre façons de parler en temps réel</h2>
+
+    <ul class="tech">
+      <li>
+        <span class="tech__tag">SSE</span>
+        <p>Réservations, tables, équipe et avancement des commandes poussés par le serveur vers les boards.</p>
+      </li>
+      <li>
+        <span class="tech__tag">Long polling</span>
+        <p>Disponibilité des tables pour le client qui réserve : la réponse arrive dès qu'elle change.</p>
+      </li>
+      <li>
+        <span class="tech__tag">Short polling</span>
+        <p>Le board cuisine récupère ses commandes toutes les 30 secondes.</p>
+      </li>
+      <li>
+        <span class="tech__tag">WebSocket</span>
+        <p>Le chat entre serveurs et cuisiniers, avec les mots bannis par le manager.</p>
+      </li>
+    </ul>
+  </section>
+
   <section class="cta">
-    <h2>Prêt à passer à table ?</h2>
-    <p>Réservez dès maintenant et garantissez votre place.</p>
-    <a class="btn" routerLink="/reservation">Réserver maintenant</a>
+    <h2>Une petite faim ?</h2>
+    <p>Réservez votre table et laissez-nous faire sauter les crêpes.</p>
+    <a class="btn" routerLink="/client-dashboard">Réserver maintenant</a>
   </section>
 
   <footer class="footer">
-    <p>© 2026 Votre restaurant. Tous droits réservés.</p>
+    <p>La Galette Bretonne · Crêpes &amp; galettes traditionnelles · Projet Web temps réel</p>
   </footer>
 </main>

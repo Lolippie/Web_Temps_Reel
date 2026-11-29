@@ -2,7 +2,6 @@
   <div class="floor__header">
     <h2>Salle</h2>
     <p>
-      Vos tables sont mises en avant ({{ myTableCount() }}).
       <span class="floor__legend floor__legend--free">Libre</span>
       <span class="floor__legend floor__legend--reserved-soon">Réservée bientôt (30 min)</span>
       <span class="floor__legend floor__legend--occupied">Occupée</span>
@@ -36,60 +35,83 @@
   @if (loading()) {
     <p>Chargement de la salle...</p>
   } @else {
-    <ul class="floor__grid">
-      @for (cell of floor(); track cell.table.id) {
-        <li
-          class="table-card"
-          [class]="'table-card table-card--' + cell.state"
-          [class.table-card--mine]="cell.mine"
-          [class.table-card--selected]="walkInSelection().has(cell.table.id)"
-        >
-          <div class="table-card__top">
-            <span class="table-card__number">T{{ cell.table.number }}</span>
-            <span class="table-card__state">{{ stateLabels[cell.state] }}</span>
-          </div>
-          <p class="table-card__meta">
-            {{ cell.table.maxNumberOfGuests }} places ·
-            {{ cell.mine ? 'Votre table' : (cell.waiterName ?? 'Sans serveur') }}
-          </p>
-          @if (cell.table.retiring) {
-            <p class="table-card__retiring">En retrait</p>
+    @for (level of levels(); track level.key) {
+      <section class="level" [class]="'level level--' + level.key">
+        <header class="level__header">
+          <h3>{{ level.title }} <span class="level__count">{{ level.count }}</span></h3>
+          @if (level.key === 'others' && level.count > 0) {
+            <button type="button" class="level__toggle" (click)="othersCollapsed.set(!othersCollapsed())" [attr.aria-expanded]="!othersCollapsed()">
+              {{ othersCollapsed() ? 'Afficher' : 'Masquer' }}
+            </button>
           }
+        </header>
 
-          @if (cell.reservation; as reservation) {
-            <p class="table-card__reservation">
-              {{ reservation.firstNameBooker }} {{ reservation.nameBooker }} · {{ reservation.howMany }} pers.
-              @if (cell.state === 'reserved-soon') {
-                à {{ reservation.date | date: 'HH:mm' }}
+        @if (level.key === 'mine' || !othersCollapsed()) {
+          @for (zone of level.zones; track zone.label) {
+            @if (zone.label) {
+              <h4 class="level__zone">{{ zone.label }}</h4>
+            }
+            <ul class="floor__grid">
+              @for (cell of zone.cells; track cell.table.id) {
+            <li
+              class="table-card"
+              [class]="'table-card table-card--' + cell.state"
+              [class.table-card--mine]="cell.mine"
+              [class.table-card--selected]="walkInSelection().has(cell.table.id)"
+            >
+              <div class="table-card__top">
+                <span class="table-card__number">T{{ cell.table.number }}</span>
+                <span class="table-card__state">{{ stateLabels[cell.state] }}</span>
+              </div>
+              <p class="table-card__meta">
+                {{ cell.table.maxNumberOfGuests }} places ·
+                {{ cell.mine ? 'Votre table' : (cell.waiterName ?? 'Sans serveur') }}
+              </p>
+              @if (cell.table.retiring) {
+                <p class="table-card__retiring">En retrait</p>
               }
-            </p>
+    
+              @if (cell.reservation; as reservation) {
+                <p class="table-card__reservation">
+                  {{ reservation.firstNameBooker }} {{ reservation.nameBooker }} · {{ reservation.howMany }} pers.
+                  @if (cell.state === 'reserved-soon') {
+                    à {{ reservation.date | date: 'HH:mm' }}
+                  }
+                </p>
+              }
+    
+              <div class="table-card__actions">
+                @if (cell.state === 'reserved-soon' && cell.canSeat && cell.reservation) {
+                  <button type="button" (click)="seat(cell.reservation)" [disabled]="busy()">Installer</button>
+                }
+                @if (cell.state === 'occupied' && cell.reservation) {
+                  <button type="button" (click)="takeOrder.emit(cell.reservation.id)">Commande</button>
+                  <button type="button" class="secondary" (click)="free(cell.reservation)" [disabled]="busy()">
+                    Libérer
+                  </button>
+                }
+                @if (cell.selectable) {
+                  <label class="table-card__select">
+                    <input
+                      type="checkbox"
+                      [checked]="walkInSelection().has(cell.table.id)"
+                      (change)="toggleWalkInTable(cell.table.id)"
+                    />
+                    Sans réservation
+                  </label>
+                }
+              </div>
+            </li>
+              }
+            </ul>
+          } @empty {
+            <p class="floor__empty">Aucune autre table dans la salle.</p>
           }
-
-          <div class="table-card__actions">
-            @if (cell.state === 'reserved-soon' && cell.canSeat && cell.reservation) {
-              <button type="button" (click)="seat(cell.reservation)" [disabled]="busy()">Installer</button>
-            }
-            @if (cell.state === 'occupied' && cell.reservation) {
-              <button type="button" (click)="takeOrder.emit(cell.reservation.id)">Commande</button>
-              <button type="button" class="secondary" (click)="free(cell.reservation)" [disabled]="busy()">
-                Libérer
-              </button>
-            }
-            @if (cell.selectable) {
-              <label class="table-card__select">
-                <input
-                  type="checkbox"
-                  [checked]="walkInSelection().has(cell.table.id)"
-                  (change)="toggleWalkInTable(cell.table.id)"
-                />
-                Sans réservation
-              </label>
-            }
-          </div>
-        </li>
-      } @empty {
-        <li class="floor__empty">Aucune table : le manager doit en ajouter.</li>
-      }
-    </ul>
+          @if (level.key === 'mine' && level.count === 0) {
+            <p class="floor__empty">Aucune table ne vous est attribuée : demandez au manager de vous en confier.</p>
+          }
+        }
+      </section>
+    }
   }
 </section>

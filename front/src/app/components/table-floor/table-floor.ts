@@ -6,6 +6,7 @@ import {
   canBeSeated,
   getTableFloorInfo,
   tableFloorStateLabels,
+  type FloorLevelKey,
   type ReservationDto,
   type UserDto,
 } from '@web-temps-reel/shared';
@@ -66,7 +67,42 @@ export class TableFloor implements OnInit, OnDestroy {
     });
   });
 
-  readonly myTableCount = computed(() => this.floor().filter(({ mine }) => mine).length);
+  /** Second niveau repliable (le reste de la salle). */
+  readonly othersCollapsed = signal(false);
+
+  /**
+   * Deux niveaux : d'abord les tables du serveur, puis le reste de la salle
+   * regroupé par zone (un groupe par serveur, puis les tables sans serveur).
+   */
+  readonly levels = computed(() => {
+    const mine = this.floor().filter((cell) => cell.mine);
+    const zones = new Map<string, typeof mine>();
+    for (const cell of this.floor()) {
+      if (cell.mine) continue;
+      const label = cell.waiterName ? `Zone de ${cell.waiterName}` : 'Sans serveur';
+      zones.set(label, [...(zones.get(label) ?? []), cell]);
+    }
+    const otherZones = [...zones.entries()]
+      .sort(([a], [b]) =>
+        a === 'Sans serveur' ? 1 : b === 'Sans serveur' ? -1 : a.localeCompare(b),
+      )
+      .map(([label, cells]) => ({ label, cells }));
+
+    return [
+      {
+        key: 'mine' as FloorLevelKey,
+        title: 'Mes tables',
+        count: mine.length,
+        zones: [{ label: null as string | null, cells: mine }],
+      },
+      {
+        key: 'others' as FloorLevelKey,
+        title: 'Le reste de la salle',
+        count: this.floor().length - mine.length,
+        zones: otherZones,
+      },
+    ];
+  });
 
   readonly walkInCapacity = computed(() =>
     this.floor()

@@ -1,12 +1,12 @@
 /* Variables */
 :host {
-  --primary: #4f46e5;
-  --primary-hover: #4338ca;
-  --border: #d1d5db;
-  --text: #1f2937;
-  --muted: #4b5563;
-  --error: #dc2626;
-  --bg: #ffffff;
+  --primary: var(--primary);
+  --primary-hover: var(--primary-hover);
+  --border: var(--line-strong);
+  --text: var(--ink);
+  --muted: var(--muted);
+  --error: var(--danger);
+  --bg: var(--surface);
 
   display: block;
   padding: 1rem;
@@ -22,8 +22,8 @@ form {
   padding: 2rem;
   background: var(--bg);
   border-radius: 12px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  box-shadow: 0 4px 20px rgba(74, 46, 20, 0.12);
+  font-family: var(--font-body);
   color: var(--text);
 }
 
@@ -68,7 +68,7 @@ textarea {
   font-size: 1rem;
   font-family: inherit;
   color: var(--text);
-  background-color: #f9fafb;
+  background-color: var(--surface-alt);
   border: 1px solid var(--border);
   border-radius: 8px;
   box-sizing: border-box;
@@ -78,16 +78,16 @@ textarea {
 input:hover,
 select:hover,
 textarea:hover {
-  border-color: #9ca3af;
+  border-color: var(--line-strong);
 }
 
 input:focus,
 select:focus,
 textarea:focus {
   outline: none;
-  background-color: #fff;
+  background-color: var(--on-primary);
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2);
+  box-shadow: 0 0 0 3px var(--primary-ring);
 }
 
 /* Select : flèche personnalisée */
@@ -111,7 +111,7 @@ textarea.ng-invalid.ng-touched {
 input.ng-invalid.ng-touched:focus,
 select.ng-invalid.ng-touched:focus,
 textarea.ng-invalid.ng-touched:focus {
-  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.2);
+  box-shadow: 0 0 0 3px rgba(178, 58, 43, 0.2);
 }
 
 /* Bouton */
@@ -120,7 +120,7 @@ button {
   font-size: 1rem;
   font-weight: 600;
   font-family: inherit;
-  color: #fff;
+  color: var(--on-primary);
   background: var(--primary);
   border: none;
   border-radius: 8px;
@@ -137,18 +137,18 @@ button:active:not(:disabled) {
 }
 
 button:focus-visible {
-  outline: 3px solid rgba(79, 70, 229, 0.4);
+  outline: 3px solid var(--primary-ring);
   outline-offset: 2px;
 }
 
 button:disabled {
-  background: #a5b4fc;
+  background: var(--primary-disabled);
   cursor: not-allowed;
 }
 
 /* Confirmation de réservation */
 .reservation-confirmation {
-  --success: #16a34a;
+  --success: var(--success);
 
   display: flex;
   flex-direction: column;
@@ -158,8 +158,8 @@ button:disabled {
   padding: 2rem;
   background: var(--bg);
   border-radius: 12px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  box-shadow: 0 4px 20px rgba(74, 46, 20, 0.12);
+  font-family: var(--font-body);
   color: var(--text);
 }
 
@@ -174,7 +174,7 @@ button:disabled {
   margin: 0 auto 0.5rem;
   font-size: 1.75rem;
   font-weight: 700;
-  color: #fff;
+  color: var(--on-primary);
   background: var(--success);
   border-radius: 50%;
 }
@@ -189,7 +189,7 @@ button:disabled {
   gap: 1rem;
   margin: 0;
   padding: 0.6rem 0;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--line);
   font-size: 0.95rem;
 }
 
@@ -219,6 +219,6 @@ button:disabled {
 
 }
 
-.availability p { margin: 0; padding: .6rem .8rem; font-size: .9rem; border-radius: 8px; background: #f3f4f6 }
-.availability .ok { color: #166534; background: #dcfce7 }
-.availability .ko { color: #991b1b; background: #fee2e2 }
+.availability p { margin: 0; padding: .6rem .8rem; font-size: .9rem; border-radius: 8px; background: var(--surface-muted) }
+.availability .ok { color: var(--success); background: var(--success-soft) }
+.availability .ko { color: var(--danger); background: var(--danger-soft) }

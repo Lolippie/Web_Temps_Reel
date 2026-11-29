@@ -1,3 +1,78 @@
-/* You can add global styles to this file, and also import other style files */
-
 @import 'tailwindcss';
+
+/*
+ * Thème « La Galette Bretonne » : papier crème, jaune doré du logo,
+ * brun sarrasin pour les actions, encre noire comme le pinceau du logo.
+ * Toutes les couleurs des composants passent par ces variables.
+ */
+:root {
+  /* Fonds */
+  --bg: #fbf5ea;
+  --surface: #fffdf8;
+  --surface-alt: #f8f0e1;
+  --surface-muted: #f1e6d3;
+
+  /* Encre */
+  --ink: #2b211b;
+  --muted: #6e5f52;
+  --muted-light: #a3927f;
+  --line: #eadcc4;
+  --line-strong: #d8c5a5;
+
+  /* Brun sarrasin : actions principales */
+  --primary: #8c4f1f;
+  --primary-hover: #6f3c14;
+  --primary-soft: #f6e8d3;
+  --primary-soft-strong: #ecd2ab;
+  --primary-disabled: #c9a582;
+  --primary-ring: rgba(140, 79, 31, 0.25);
+  --on-primary: #fffaf0;
+
+  /* Jaune doré du logo : accents */
+  --accent: #f0b23a;
+  --accent-soft: #fdf0cc;
+
+  /* États */
+  --success: #3d7a35;
+  --success-soft: #e3f0d9;
+  --warning: #c27a12;
+  --warning-soft: #fcecc9;
+  --danger: #b23a2b;
+  --danger-soft: #f9e0da;
+
+  --shadow: 0 6px 24px rgba(74, 46, 20, 0.1);
+  --font-body: 'Nunito Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-script: 'Caveat', 'Segoe Script', cursive;
+}
+
+html {
+  background: var(--bg);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--font-body);
+  color: var(--ink);
+  background:
+    radial-gradient(circle at 10% 0%, rgba(240, 178, 58, 0.12), transparent 40%),
+    var(--bg);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  color: var(--ink);
+  letter-spacing: 0.01em;
+}
+
+::selection {
+  background: var(--accent-soft);
+}
+
+:focus-visible {
+  outline: 3px solid var(--primary-ring);
+  outline-offset: 2px;
+}

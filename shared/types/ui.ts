@@ -22,3 +22,6 @@ export const ORDER_TAKING_STEPS = [
 ] as const satisfies ReadonlyArray<{ key: string; label: string; categories: readonly MenuCategory[] }>;
 
 export type OrderTakingStepKey = (typeof ORDER_TAKING_STEPS)[number]['key'] | 'summary';
+
+/** Niveau du plan de salle du serveur : ses tables, puis le reste de la salle. */
+export type FloorLevelKey = 'mine' | 'others';

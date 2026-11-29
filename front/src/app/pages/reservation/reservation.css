@@ -24,7 +24,7 @@
   letter-spacing: 0.08em;
   font-size: 0.8rem;
   font-weight: 700;
-  color: #4f46e5;
+  color: var(--primary);
 }
 
 .reservation-page h1 {
@@ -41,8 +41,8 @@
 }
 
 .reservation-page__button--secondary {
-  background: #e5e7eb;
-  color: #111827;
+  background: var(--line);
+  color: var(--ink);
 }
 
 .reservation-page__stats {
@@ -53,8 +53,8 @@
 }
 
 .reservation-page__card {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
   border-radius: 1rem;
   padding: 1.2rem;
   display: flex;
@@ -63,8 +63,8 @@
 }
 
 .reservation-page__card--primary {
-  background: #eef2ff;
-  border-color: #c7d2fe;
+  background: var(--primary-soft);
+  border-color: var(--primary-soft-strong);
 }
 
 .reservation-page__value {
@@ -73,15 +73,15 @@
 }
 
 .reservation-page__label {
-  color: #4b5563;
+  color: var(--muted);
 }
 
 .reservation-page__table {
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 1rem;
   overflow: hidden;
-  box-shadow: 0 10px 20px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 10px 20px rgba(74, 46, 20, 0.04);
 }
 
 .reservation-page__row {
@@ -89,7 +89,7 @@
   grid-template-columns: 1.5fr 0.7fr 1.2fr 0.9fr 1.2fr 0.9fr;
   align-items: center;
   padding: 1rem 1.2rem;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--line);
 }
 
 .reservation-page__row:last-child {
@@ -97,9 +97,9 @@
 }
 
 .reservation-page__row--head {
-  background: #f8fafc;
+  background: var(--surface-alt);
   font-weight: 700;
-  color: #374151;
+  color: var(--ink);
 }
 
 .reservation-page__status {
@@ -112,33 +112,33 @@
 }
 
 .reservation-page__status--confirmed {
-  background: #dcfce7;
-  color: #166534;
+  background: var(--success-soft);
+  color: var(--success);
 }
 
 .reservation-page__status--pending {
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--warning-soft);
+  color: var(--warning);
 }
 
 .reservation-page__status--cancelled {
-  background: #fee2e2;
-  color: #991b1b;
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 
 .reservation-page__empty {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
   border-radius: 1rem;
   padding: 1.2rem;
-  color: #4b5563;
+  color: var(--muted);
   text-align: center;
 }
 
 .reservation-page__empty--error {
-  border-color: #fca5a5;
-  background: #fef2f2;
-  color: #991b1b;
+  border-color: var(--danger-soft);
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 
 @media (max-width: 800px) {
@@ -157,16 +157,16 @@
 }
 
 .reservation-page__status--seated {
-  background: #dbeafe;
-  color: #1e40af;
+  background: var(--accent-soft);
+  color: var(--primary-hover);
 }
 
 .reservation-page__status--completed {
-  background: #f1f5f9;
-  color: #475569;
+  background: var(--surface-muted);
+  color: var(--muted);
 }
 
 .reservation-page__status--no_show {
-  background: #fee2e2;
-  color: #991b1b;
+  background: var(--danger-soft);
+  color: var(--danger);
 }

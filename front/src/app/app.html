@@ -1,6 +1,13 @@
 <div class="app-shell">
   <header class="app-header">
-    <app-role-selector/>
+    <a class="brand" routerLink="/home" aria-label="La Galette Bretonne — retour à l'accueil">
+      <img class="brand__logo" src="logo.jpg" alt="" width="52" height="52" />
+      <span class="brand__text">
+        <span class="brand__name">La Galette Bretonne</span>
+        <span class="brand__tagline">Crêpes &amp; galettes traditionnelles</span>
+      </span>
+    </a>
+    <app-role-selector />
   </header>
 
   <main class="app-content">

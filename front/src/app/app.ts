@@ -1,11 +1,11 @@
 import { Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { RouterLink, RouterOutlet } from '@angular/router';
 import { UserRole } from '@web-temps-reel/shared';
 import { RoleSelector } from './components/role-selector/role-selector';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RoleSelector],
+  imports: [RouterLink, RouterOutlet, RoleSelector],
   templateUrl: './app.html',
   styleUrl: './app.css'
 })

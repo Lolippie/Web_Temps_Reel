@@ -1,7 +1,7 @@
 :host {
-  --free: #16a34a;
-  --soon: #d97706;
-  --occupied: #dc2626;
+  --free: var(--success);
+  --soon: var(--warning);
+  --occupied: var(--danger);
   display: block;
 }
 
@@ -14,7 +14,7 @@
   flex-wrap: wrap;
   gap: 0.75rem;
   margin: 0 0 1rem;
-  color: #475569;
+  color: var(--muted);
   font-size: 0.9rem;
 }
 
@@ -38,8 +38,8 @@
   gap: 0.75rem;
   margin-bottom: 1rem;
   padding: 0.75rem 1rem;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
   border-radius: 10px;
 }
 
@@ -53,12 +53,12 @@
   width: 4.5rem;
   padding: 0.4rem 0.5rem;
   font: inherit;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--line-strong);
   border-radius: 6px;
 }
 
 .walk-in__hint {
-  color: #64748b;
+  color: var(--muted);
   font-size: 0.85rem;
 }
 
@@ -66,16 +66,16 @@ button {
   padding: 0.45rem 0.8rem;
   font: inherit;
   font-weight: 600;
-  color: #fff;
-  background: #4f46e5;
+  color: var(--on-primary);
+  background: var(--primary);
   border: 0;
   border-radius: 8px;
   cursor: pointer;
 }
 
 button.secondary {
-  color: #4f46e5;
-  background: #eef2ff;
+  color: var(--primary);
+  background: var(--primary-soft);
 }
 
 button:disabled {
@@ -85,11 +85,11 @@ button:disabled {
 
 .floor__message {
   margin: 0 0 1rem;
-  color: #166534;
+  color: var(--success);
 }
 
 .floor__message--error {
-  color: #b91c1c;
+  color: var(--danger);
 }
 
 .floor__grid {
@@ -106,23 +106,17 @@ button:disabled {
   flex-direction: column;
   gap: 0.35rem;
   padding: 0.85rem;
-  background: #fff;
-  border: 1px solid #e2e8f0;
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-left: 5px solid var(--free);
   border-radius: 10px;
-  opacity: 0.75;
-}
-
-.table-card--mine {
-  opacity: 1;
-  box-shadow: 0 0 0 2px #c7d2fe, 0 4px 12px rgba(79, 70, 229, 0.12);
 }
 
 .table-card--reserved-soon { border-left-color: var(--soon); }
 .table-card--occupied { border-left-color: var(--occupied); }
 
 .table-card--selected {
-  outline: 2px dashed #4f46e5;
+  outline: 2px dashed var(--primary);
 }
 
 .table-card__top {
@@ -151,11 +145,11 @@ button:disabled {
 }
 
 .table-card__meta {
-  color: #64748b;
+  color: var(--muted);
 }
 
 .table-card__retiring {
-  color: #92400e;
+  color: var(--warning);
   font-weight: 600;
 }
 
@@ -175,10 +169,114 @@ button:disabled {
   align-items: center;
   gap: 0.3rem;
   font-size: 0.85rem;
-  color: #475569;
+  color: var(--muted);
   cursor: pointer;
 }
 
 .floor__empty {
-  color: #64748b;
+  color: var(--muted);
+}
+
+/* --- Niveau 1 : mes tables --- */
+.level {
+  margin-bottom: 1.5rem;
+}
+
+.level__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.level__header h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.level__count {
+  min-width: 1.6rem;
+  padding: 0.1rem 0.5rem;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  text-align: center;
+  border-radius: 999px;
+}
+
+.level--mine {
+  padding: 1.25rem;
+  background: var(--accent-soft);
+  border: 2px solid var(--accent);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+}
+
+.level--mine .level__header h3 {
+  font-size: 1.45rem;
+}
+
+.level--mine .level__count {
+  color: var(--ink);
+  background: var(--accent);
+}
+
+.level--mine .floor__grid {
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1rem;
+}
+
+.level--mine .table-card {
+  padding: 1.1rem;
+  border-width: 1px 1px 1px 7px;
+  box-shadow: 0 4px 14px rgba(74, 46, 20, 0.12);
+}
+
+.level--mine .table-card__number {
+  font-size: 1.6rem;
+}
+
+/* --- Niveau 2 : le reste de la salle --- */
+.level--others {
+  padding: 1rem 1.25rem;
+  background: var(--surface-alt);
+  border: 1px dashed var(--line-strong);
+  border-radius: 16px;
+}
+
+.level--others .level__header h3 {
+  font-size: 1.05rem;
+  color: var(--muted);
+}
+
+.level--others .level__count {
+  color: var(--muted);
+  background: var(--surface-muted);
+}
+
+.level__zone {
+  margin: 0.75rem 0 0.5rem;
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.level--others .floor__grid {
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 0.6rem;
+}
+
+.level--others .table-card {
+  padding: 0.6rem 0.7rem;
+  gap: 0.25rem;
+  opacity: 0.85;
+}
+
+.level__toggle {
+  color: var(--primary);
+  background: var(--primary-soft);
 }

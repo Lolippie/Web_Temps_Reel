@@ -1,29 +1,34 @@
 .role-switch {
   display: flex;
+  flex-wrap: wrap;
   width: fit-content;
+  max-width: 100%;
   padding: 4px;
   gap: 4px;
-  background: #e5e7eb;
-  border-radius: 12px;
+  background: var(--surface-muted);
+  border: 1px solid var(--line);
+  border-radius: 999px;
 }
 
 .role-switch button {
   border: none;
-  padding: 10px 20px;
-  border-radius: 9px;
+  padding: 0.5rem 1.1rem;
+  border-radius: 999px;
   background: transparent;
-  color: #4b5563;
-  font-weight: 500;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background 0.2s ease, color 0.2s ease;
 }
 
 .role-switch button:hover {
-  background: #d1d5db;
+  color: var(--ink);
+  background: var(--primary-soft);
 }
 
 .role-switch button.active {
-  background: white;
-  color: #2563eb;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: 0 2px 6px rgba(74, 46, 20, 0.2);
 }
