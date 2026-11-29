@@ -23,13 +23,6 @@ export const restaurantMenuOptionsSchema = z.object({
   dessert: menuChoicesSchema,
 });
 
-export const guestOrderSchema = z.object({
-  drink: z.string().nullable(),
-  starter: z.string().nullable(),
-  mainCourse: z.string().nullable(),
-  dessert: z.string().nullable(),
-});
-
 export const restaurantSchema = z.object({
   id: z.string(),
   menuOptions: restaurantMenuOptionsSchema,
@@ -41,6 +34,5 @@ export const updateRestaurantSchema = z.object({
 
 export type MenuCategory = (typeof menuCategoryKeys)[number];
 export type RestaurantMenuOptions = z.infer<typeof restaurantMenuOptionsSchema>;
-export type GuestOrder = z.infer<typeof guestOrderSchema>;
 export type RestaurantDto = z.infer<typeof restaurantSchema>;
 export type UpdateRestaurantDto = z.infer<typeof updateRestaurantSchema>;

@@ -1,0 +1,56 @@
+<section class="reservation-page reservation-page--compact">
+  <div class="reservation-page__header">
+    <div>
+      <p class="reservation-page__eyebrow">Dashboard</p>
+      <h1>{{ todayOnly() ? 'Réservations du jour' : 'Toutes les réservations' }}</h1>
+    </div>
+  </div>
+
+  <div class="reservation-page__stats">
+    <div class="reservation-page__card reservation-page__card--primary">
+      <span class="reservation-page__value">{{ totalReservations }}</span>
+      <span class="reservation-page__label">Réservations</span>
+    </div>
+    <div class="reservation-page__card">
+      <span class="reservation-page__value">{{ totalGuests }}</span>
+      <span class="reservation-page__label">Personnes</span>
+    </div>
+  </div>
+
+  <div *ngIf="isLoading" class="reservation-page__empty">Chargement des réservations...</div>
+
+  <div
+    *ngIf="!isLoading && errorMessage"
+    class="reservation-page__empty reservation-page__empty--error"
+  >
+    {{ errorMessage }}
+  </div>
+
+  <div
+    *ngIf="!isLoading && !errorMessage && displayedReservations.length === 0"
+    class="reservation-page__empty"
+  >
+    {{ todayOnly() ? 'Aucune réservation pour aujourd’hui.' : 'Aucune réservation enregistrée pour le moment.' }}
+  </div>
+
+  <div
+    *ngIf="!isLoading && !errorMessage && displayedReservations.length > 0"
+    class="reservation-page__table"
+  >
+    <div class="reservation-page__row reservation-page__row--head">
+      <span>Réservation</span>
+      <span>Client</span>
+      <span>Couvert</span>
+      <span>Date et heure</span>
+      <span>Statut</span>
+    </div>
+
+    <div class="reservation-page__row" *ngFor="let reservation of displayedReservations">
+      <span>#{{ reservation.id.slice(0, 8) }}</span>
+      <span>{{ reservation.firstNameBooker }} {{ reservation.nameBooker }}</span>
+      <span>{{ reservation.howMany }}</span>
+      <span>{{ reservation.date | date: 'dd/MM/yyyy HH:mm' }}</span>
+      <span class="reservation-page__status reservation-page__status--confirmed">Confirmée</span>
+    </div>
+  </div>
+</section>

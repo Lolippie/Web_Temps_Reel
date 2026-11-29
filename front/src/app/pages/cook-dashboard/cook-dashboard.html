@@ -1,0 +1,10 @@
+<section class="board">
+  <p class="board__eyebrow">Board cuisinier</p>
+
+  <app-profile-selector role="cook" (selected)="cook.set($event)" />
+
+  @if (cook(); as current) {
+    <h1>Bonjour {{ current.firstName }}</h1>
+    <p>Les commandes à préparer s'afficheront ici.</p>
+  }
+</section>

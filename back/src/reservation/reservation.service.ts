@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -8,83 +7,38 @@ import { Prisma } from '../../generated/prisma/client';
 import {
   RESERVATION_ERROR_CODES,
   RESERVATION_ERROR_MESSAGES,
-  menuCategoryKeys,
-  menuCategoryLabels,
-  restaurantMenuOptionsSchema,
 } from '@web-temps-reel/shared';
 import { Subject } from 'rxjs';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateReservationDto } from './dto/create-reservation.dto';
 import { UpdateReservationDto } from './dto/update-reservation.dto';
+import {
+  reservationOverlapWindow,
+  selectTablesForReservation,
+  TableCapacity,
+} from '../tables/table-allocation';
+import { TableAvailabilityNotifier } from '../tables/table-availability.notifier';
 
-const RESERVATION_DURATION_MS = 90 * 60 * 1000;
-const MAX_TABLES_PER_RESERVATION = 3;
-
-type TableCapacity = Pick<Prisma.TableModel, 'id' | 'maxNumberOfGuests'>;
-
-export function selectTablesForReservation(
-  tables: TableCapacity[],
-  guestCount: number,
-): TableCapacity[] | null {
-  for (
-    let tableCount = 1;
-    tableCount <= MAX_TABLES_PER_RESERVATION;
-    tableCount++
-  ) {
-    let bestCombination: TableCapacity[] | null = null;
-    let bestCapacity = Number.POSITIVE_INFINITY;
-
-    const search = (
-      start: number,
-      selected: TableCapacity[],
-      capacity: number,
-    ) => {
-      if (selected.length === tableCount) {
-        if (capacity >= guestCount && capacity < bestCapacity) {
-          bestCombination = selected;
-          bestCapacity = capacity;
-        }
-        return;
-      }
-
-      for (let index = start; index < tables.length; index++) {
-        search(
-          index + 1,
-          [...selected, tables[index]],
-          capacity + tables[index].maxNumberOfGuests,
-        );
-      }
-    };
-
-    search(0, [], 0);
-    if (bestCombination) {
-      return bestCombination;
-    }
-  }
-
-  return null;
-}
+export { selectTablesForReservation };
 
 @Injectable()
 export class ReservationService {
   private readonly events$ = new Subject<any>();
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly tableAvailability: TableAvailabilityNotifier,
+  ) {}
 
   async create(createReservationDto: CreateReservationDto) {
-    return this.prisma.$transaction(async (tx) => {
+    const reservation = await this.prisma.$transaction(async (tx) => {
       const restaurant = await tx.restaurant.findFirst({
-        select: { id: true, menuOptions: true },
+        select: { id: true },
       });
 
       if (!restaurant) {
         throw new NotFoundException('Aucun restaurant trouvé');
       }
-
-      this.validateGuestOrders(
-        createReservationDto.guestOrders,
-        restaurant.menuOptions,
-      );
 
       await tx.$queryRaw`SELECT "id" FROM "Restaurant" WHERE "id" = ${restaurant.id} FOR UPDATE`;
 
@@ -105,6 +59,10 @@ export class ReservationService {
         },
       });
     });
+
+    this.emit('reservation-created', reservation);
+    this.tableAvailability.notifyChange();
+    return reservation;
   }
 
   findAll() {
@@ -178,6 +136,9 @@ export class ReservationService {
         });
 
     this.emit('reservation-updated', reservation);
+    if (allocationChanged) {
+      this.tableAvailability.notifyChange();
+    }
     return reservation;
   }
 
@@ -191,6 +152,7 @@ export class ReservationService {
     this.emit('reservation-deleted', {
       id: reservation.id,
     });
+    this.tableAvailability.notifyChange();
 
     return reservation;
   }
@@ -206,8 +168,7 @@ export class ReservationService {
     howMany: number,
     excludeReservationId?: string,
   ): Promise<TableCapacity[]> {
-    const start = new Date(date.getTime() - RESERVATION_DURATION_MS);
-    const end = new Date(date.getTime() + RESERVATION_DURATION_MS);
+    const { start, end } = reservationOverlapWindow(date);
     const availableTables = await tx.table.findMany({
       where: {
         restaurantId,
@@ -235,33 +196,6 @@ export class ReservationService {
     }
 
     return selectedTables;
-  }
-
-  private validateGuestOrders(
-    guestOrders: CreateReservationDto['guestOrders'],
-    menuOptions: unknown,
-  ): void {
-    const parsedMenu = restaurantMenuOptionsSchema.safeParse(menuOptions);
-    if (!parsedMenu.success) {
-      throw new Error('Les options du menu du restaurant sont invalides.');
-    }
-
-    for (const [guestIndex, order] of guestOrders.entries()) {
-      for (const category of menuCategoryKeys) {
-        const options = parsedMenu.data[category];
-        const choice = order[category];
-        if (options.length > 0 && !choice) {
-          throw new BadRequestException(
-            `Le choix « ${menuCategoryLabels[category]} » du couvert ${guestIndex + 1} est requis.`,
-          );
-        }
-        if (choice && !options.includes(choice)) {
-          throw new BadRequestException(
-            `Le choix « ${menuCategoryLabels[category]} » du couvert ${guestIndex + 1} est indisponible.`,
-          );
-        }
-      }
-    }
   }
 
   private emit(type: string, data: unknown) {

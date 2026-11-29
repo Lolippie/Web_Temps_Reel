@@ -16,4 +16,4 @@ export const orderSchema = z.object({
   date: z.date()
 });
 
-export type LoginDto = z.infer<typeof orderSchema>;
+export type OrderDto = z.infer<typeof orderSchema>;

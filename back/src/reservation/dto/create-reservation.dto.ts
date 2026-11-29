@@ -16,11 +16,4 @@ export class CreateReservationDto {
   @IsDate()
   @IsNotEmpty()
   date!: Date;
-
-  guestOrders!: {
-    drink: string | null;
-    starter: string | null;
-    mainCourse: string | null;
-    dessert: string | null;
-  }[];
 }

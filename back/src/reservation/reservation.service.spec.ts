@@ -1,10 +1,10 @@
-import { ConflictException } from '@nestjs/common';
 import {
   RESERVATION_ERROR_CODES,
   RESERVATION_ERROR_MESSAGES,
 } from '@web-temps-reel/shared';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrismaService } from '../prisma/prisma.service';
+import { TableAvailabilityNotifier } from '../tables/table-availability.notifier';
 import {
   ReservationService,
   selectTablesForReservation,
@@ -45,12 +45,6 @@ describe('ReservationService', () => {
       firstNameBooker: string;
       howMany: number;
       date: Date;
-      guestOrders: {
-        drink: string | null;
-        starter: string | null;
-        mainCourse: string | null;
-        dessert: string | null;
-      }[];
       restaurantId: string;
       tables: { connect: Array<{ id: string }> };
     };
@@ -68,18 +62,13 @@ describe('ReservationService', () => {
     mainCourse: [],
     dessert: [],
   };
-  const guestOrder = {
-    drink: null,
-    starter: null,
-    mainCourse: null,
-    dessert: null,
-  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ReservationService,
         { provide: PrismaService, useValue: prismaMock },
+        TableAvailabilityNotifier,
       ],
     }).compile();
 
@@ -143,7 +132,6 @@ describe('ReservationService', () => {
       firstNameBooker: 'Alex',
       howMany: 10,
       date,
-      guestOrders: Array.from({ length: 10 }, () => guestOrder),
     });
 
     expect(tx.table.findMany).toHaveBeenCalledWith(
@@ -186,7 +174,6 @@ describe('ReservationService', () => {
         firstNameBooker: 'Alex',
         howMany: 2,
         date: new Date('2026-11-20T18:00:00.000Z'),
-        guestOrders: [guestOrder, guestOrder],
       }),
     ).rejects.toMatchObject({
       response: {
@@ -194,7 +181,7 @@ describe('ReservationService', () => {
         message: RESERVATION_ERROR_MESSAGES.NO_TABLES_AVAILABLE,
       },
       status: 409,
-    } satisfies Partial<ConflictException>);
+    });
     expect(tx.reservation.create).not.toHaveBeenCalled();
   });
 });

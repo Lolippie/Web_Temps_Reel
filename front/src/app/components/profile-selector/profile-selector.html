@@ -1,0 +1,26 @@
+<div class="profile">
+  @if (current(); as user) {
+    <p class="profile__current">
+      <span class="profile__avatar" aria-hidden="true">{{ user.firstName[0] }}{{ user.lastName[0] }}</span>
+      <span>
+        Vous êtes <strong>{{ user.firstName }} {{ user.lastName }}</strong>
+        <span class="profile__role">{{ roleLabel() }}</span>
+      </span>
+      <button type="button" (click)="select('')">Changer de profil</button>
+    </p>
+  } @else if (loading()) {
+    <p>Chargement des profils...</p>
+  } @else if (error()) {
+    <p class="profile__error" role="alert">{{ error() }}</p>
+  } @else if (candidates().length === 0) {
+    <p>Aucun {{ roleLabel() }} enregistré. Le manager doit d'abord ajouter votre profil.</p>
+  } @else {
+    <label for="profile-select-{{ role() }}">Qui regarde ce board ?</label>
+    <select id="profile-select-{{ role() }}" (change)="select($any($event.target).value)">
+      <option value="" selected disabled>Sélectionnez votre profil</option>
+      @for (user of candidates(); track user.id) {
+        <option [value]="user.id">{{ user.firstName }} {{ user.lastName }}</option>
+      }
+    </select>
+  }
+</div>

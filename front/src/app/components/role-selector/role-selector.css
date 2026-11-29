@@ -1,0 +1,29 @@
+.role-switch {
+  display: flex;
+  width: fit-content;
+  padding: 4px;
+  gap: 4px;
+  background: #e5e7eb;
+  border-radius: 12px;
+}
+
+.role-switch button {
+  border: none;
+  padding: 10px 20px;
+  border-radius: 9px;
+  background: transparent;
+  color: #4b5563;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.role-switch button:hover {
+  background: #d1d5db;
+}
+
+.role-switch button.active {
+  background: white;
+  color: #2563eb;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+}

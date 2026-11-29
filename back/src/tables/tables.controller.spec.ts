@@ -8,7 +8,7 @@ describe('TablesController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [TablesController],
-      providers: [TablesService],
+      providers: [{ provide: TablesService, useValue: {} }],
     }).compile();
 
     controller = module.get<TablesController>(TablesController);

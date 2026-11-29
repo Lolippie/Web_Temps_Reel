@@ -1,0 +1,32 @@
+<section class="board">
+  <p class="board__eyebrow">Board serveur</p>
+
+  <app-profile-selector role="waiter" (selected)="waiter.set($event)" />
+
+  @if (waiter()) {
+    <div class="tabs" role="tablist" aria-label="Filtre des réservations">
+      <button
+        type="button"
+        role="tab"
+        [class.active]="tab() === 'all'"
+        [attr.aria-selected]="tab() === 'all'"
+        (click)="tab.set('all')"
+      >
+        Toutes les réservations
+      </button>
+      <button
+        type="button"
+        role="tab"
+        [class.active]="tab() === 'today'"
+        [attr.aria-selected]="tab() === 'today'"
+        (click)="tab.set('today')"
+      >
+        Réservations du jour
+      </button>
+    </div>
+
+    <div role="tabpanel">
+      <app-reservation [todayOnly]="tab() === 'today'" />
+    </div>
+  }
+</section>

@@ -35,6 +35,12 @@ export class ReservationController {
     return this.reservationService.findAll();
   }
 
+  // Doit être déclaré avant ':id', sinon GET /reservation/events est capturé par findOne.
+  @Sse('events')
+  events(): Observable<any> {
+    return this.reservationService.getEvents();
+  }
+
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.reservationService.findOne(id);
@@ -52,10 +58,5 @@ export class ReservationController {
   @Delete(':id')
   remove(@Param('id') id: string) {
     return this.reservationService.remove(id);
-  }
-
-  @Sse('events')
-  events(): Observable<any> {
-    return this.reservationService.getEvents();
   }
 }

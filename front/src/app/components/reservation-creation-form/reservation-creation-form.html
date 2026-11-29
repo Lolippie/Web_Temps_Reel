@@ -1,0 +1,122 @@
+<div>
+  @if (createdReservation; as reservation) {
+    <section
+      class="reservation-confirmation"
+      role="status"
+      aria-live="polite"
+      aria-labelledby="reservation-confirmation-title"
+    >
+      <h2 id="reservation-confirmation-title">Réservation confirmée</h2>
+
+      <p><strong>Client :</strong> {{ reservation.nameBooker }}</p>
+      <p><strong>Prénom du réservant :</strong> {{ reservation.firstNameBooker }}</p>
+      <p><strong>Nombre de personnes :</strong> {{ reservation.howMany }}</p>
+      <p>
+        <strong>Date et heure :</strong>
+        {{ reservation.date | date: 'dd/MM/yyyy à HH:mm' }}
+      </p>
+      <p><strong>Référence :</strong> {{ reservation.id.slice(0, 8) }}</p>
+
+      <button type="button" (click)="resetForm()">Nouvelle réservation</button>
+    </section>
+  } @else {
+    <form #reservationForm="ngForm" (ngSubmit)="createReservation()">
+      <h2>Nouvelle réservation</h2>
+      <div>
+        <label for="reservation-nameBooker">Nom de la réservation</label>
+        <input id="reservation-nameBooker" type="text" name="nameBooker" [(ngModel)]="nameBooker" required />
+      </div>
+      <div>
+        <label for="reservation-firstNameBooker">Prénom de la personne qui réserve</label>
+        <input
+          id="reservation-firstNameBooker"
+          type="text"
+          name="firstNameBooker"
+          [(ngModel)]="firstNameBooker"
+          required
+        />
+      </div>
+      <div>
+        <label for="reservation-howMany">Nombre de personnes</label>
+
+        <input
+          id="reservation-howMany"
+          type="number"
+          name="howMany"
+          [(ngModel)]="howMany"
+          (ngModelChange)="onGuestCountChange()"
+          required
+          min="1"
+        />
+      </div>
+
+      <div>
+        <label for="reservation-date">Date de réservation</label>
+        <input
+          type="date"
+          id="reservation-date"
+          name="date"
+          [(ngModel)]="date"
+          [min]="today"
+          (ngModelChange)="onDateChange()"
+          required
+        />
+      </div>
+
+      <div>
+        <label for="reservation-time">Heure de réservation</label>
+        <select
+          id="reservation-time"
+          name="time"
+          [(ngModel)]="time"
+          (ngModelChange)="onTimeChange()"
+          required
+        >
+          @for (slot of timeSlots; track slot) {
+            <option [value]="slot">{{ slot }}</option>
+          }
+        </select>
+      </div>
+
+      <!-- Disponibilité mise à jour en temps réel (long polling) -->
+      <div class="availability" role="status" aria-live="polite">
+        @if (availabilityLoading) {
+          <p>Vérification des tables disponibles...</p>
+        } @else if (availability; as current) {
+          @if (current.available) {
+            <p class="ok">
+              Tables disponibles pour {{ current.howMany }}
+              {{ current.howMany > 1 ? 'personnes' : 'personne' }} à
+              {{ current.date | date: 'HH:mm' }}
+              ({{ current.freeTables.length }} table(s) libre(s), {{ current.freeSeats }} places).
+            </p>
+          } @else {
+            <p class="ko">
+              Aucune table disponible pour {{ current.howMany }}
+              {{ current.howMany > 1 ? 'personnes' : 'personne' }} à
+              {{ current.date | date: 'HH:mm' }}. Essayez un autre créneau.
+            </p>
+          }
+        }
+      </div>
+
+      <button
+        type="submit"
+        [disabled]="
+          isLoading ||
+          reservationForm.invalid ||
+          !time ||
+          availability?.available === false
+        "
+      >
+        {{ isLoading ? 'Création...' : 'Créer la réservation' }}
+      </button>
+    </form>
+  }
+
+  @if (errorMessage) {
+    <p class="form-message form-message--error" role="alert">
+      {{ errorMessage }}
+    </p>
+  }
+</div>

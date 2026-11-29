@@ -31,9 +31,10 @@ enum OrderState {
 
 model User {
   id     String  @id @default(uuid())
-  role   Role
-  name   String
-  orders Order[]
+  role      Role
+  firstName String
+  lastName  String
+  orders    Order[]
 }
 
 model Meal {
@@ -62,7 +63,6 @@ model Reservation {
   firstNameBooker String   @default("")
   howMany      Int
   date         DateTime
-  guestOrders  Json        @default("[]")
   restaurant   Restaurant @relation(fields: [restaurantId], references: [id])
   restaurantId String
   tables       Table[]     @relation("ReservationTables")

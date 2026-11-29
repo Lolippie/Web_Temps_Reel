@@ -1,0 +1,96 @@
+<section class="menu-settings">
+  <p class="menu-settings__eyebrow">Équipe</p>
+  <h1>Personnel</h1>
+  <p>Ajoutez les serveurs et cuisiniers. Ils pourront ensuite choisir leur profil sur leur board.</p>
+
+  <form class="staff-form" #staffForm="ngForm" (ngSubmit)="addStaff()">
+    <div>
+      <label for="staff-firstName">Prénom</label>
+      <input id="staff-firstName" name="firstName" [(ngModel)]="staffDraft.firstName" required />
+    </div>
+    <div>
+      <label for="staff-lastName">Nom</label>
+      <input id="staff-lastName" name="lastName" [(ngModel)]="staffDraft.lastName" required />
+    </div>
+    <div>
+      <label for="staff-role">Rôle</label>
+      <select id="staff-role" name="role" [(ngModel)]="staffDraft.role" required>
+        @for (option of staffRoles; track option.role) {
+          <option [ngValue]="option.role">{{ option.label }}</option>
+        }
+      </select>
+    </div>
+    <button type="submit" [disabled]="staffSaving() || staffForm.invalid">
+      {{ staffSaving() ? 'Ajout...' : 'Ajouter' }}
+    </button>
+  </form>
+
+  @if (staffMessage()) {
+    <p role="status">{{ staffMessage() }}</p>
+  }
+  @if (staffFormError()) {
+    <p role="alert">{{ staffFormError() }}</p>
+  }
+
+  @if (staffLoading()) {
+    <p>Chargement du personnel...</p>
+  } @else if (staffError()) {
+    <p role="alert">{{ staffError() }}</p>
+  } @else {
+    <div class="staff-groups">
+      @for (group of staffByRole(); track group.role) {
+        <div class="staff-group">
+          <h2>{{ group.label }}s ({{ group.users.length }})</h2>
+          @for (user of group.users; track user.id) {
+            <p class="staff-member">
+              <span>{{ user.firstName }} {{ user.lastName }}</span>
+              <button
+                type="button"
+                class="staff-member__remove"
+                (click)="removeStaff(user)"
+                [attr.aria-label]="'Supprimer ' + user.firstName + ' ' + user.lastName"
+              >
+                Supprimer
+              </button>
+            </p>
+          } @empty {
+            <p class="staff-group__empty">Aucun {{ group.label.toLowerCase() }} enregistré.</p>
+          }
+        </div>
+      }
+    </div>
+  }
+</section>
+
+<section class="menu-settings">
+  <p class="menu-settings__eyebrow">Configuration</p>
+  <h1>Options du restaurant</h1>
+  <p>Ajoutez les choix proposés pour chaque étape du repas, un choix par ligne.</p>
+
+  @if (isLoading) {
+    <p>Chargement du menu...</p>
+  } @else {
+    <form (ngSubmit)="saveMenu()">
+      @for (category of categories; track category.key) {
+        <label [for]="'menu-' + category.key">{{ category.label }}</label>
+        <textarea
+          [id]="'menu-' + category.key"
+          [name]="'menu-' + category.key"
+          [(ngModel)]="menuDraft[category.key]"
+          rows="4"
+          [attr.aria-label]="'Options : ' + category.label"
+        ></textarea>
+      }
+      <button type="submit" [disabled]="isSaving">
+        {{ isSaving ? 'Enregistrement...' : 'Enregistrer les options' }}
+      </button>
+    </form>
+  }
+
+  @if (successMessage) {
+    <p role="status">{{ successMessage }}</p>
+  }
+  @if (errorMessage) {
+    <p role="alert">{{ errorMessage }}</p>
+  }
+</section>
