@@ -3,7 +3,9 @@
 
   <app-profile-selector role="waiter" (selected)="waiter.set($event)" />
 
-  @if (waiter()) {
+  @if (waiter(); as current) {
+    <app-chat-window [user]="current" />
+
     <div class="tabs" role="tablist" aria-label="Filtre des réservations">
       <button
         type="button"

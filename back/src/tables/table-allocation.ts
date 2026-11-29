@@ -1,10 +1,10 @@
-import { Prisma } from '../../generated/prisma/client';
+import type { TableCapacity } from '@web-temps-reel/shared';
+
+export type { TableCapacity };
 
 /** Durée d'occupation d'une table autour de l'heure de réservation. */
 export const RESERVATION_DURATION_MS = 90 * 60 * 1000;
 export const MAX_TABLES_PER_RESERVATION = 3;
-
-export type TableCapacity = Pick<Prisma.TableModel, 'id' | 'maxNumberOfGuests'>;
 
 /** Fenêtre pendant laquelle une réservation existante bloque une table. */
 export function reservationOverlapWindow(date: Date): {

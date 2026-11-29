@@ -1,37 +1,28 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import {
-  StaffRole,
   USER_EVENTS,
-  UserDto,
   type CreateUserDto,
+  type SseEvent,
+  type UserDto,
 } from '@web-temps-reel/shared';
 import { Observable, Subject } from 'rxjs';
-import { Role } from '../../generated/prisma/client';
+import type { User } from '../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-
-type UserEvent = { type: string; data: unknown };
-
-const ROLE_TO_DB: Record<StaffRole, Role> = {
-  waiter: Role.WAITER,
-  cook: Role.COOK,
-};
-
-const ROLE_FROM_DB: Partial<Record<Role, StaffRole>> = {
-  [Role.WAITER]: 'waiter',
-  [Role.COOK]: 'cook',
-};
-
-const STAFF_ROLES_IN_DB = Object.values(ROLE_TO_DB);
+import {
+  STAFF_ROLES_IN_DB,
+  staffRoleFromDb,
+  staffRoleToDb,
+} from './staff-role.mapper';
 
 @Injectable()
 export class UserService {
-  private readonly events$ = new Subject<UserEvent>();
+  private readonly events$ = new Subject<SseEvent>();
 
   constructor(private readonly prisma: PrismaService) {}
 
   async create(createUserDto: CreateUserDto): Promise<UserDto> {
     const user = await this.prisma.user.create({
-      data: { ...createUserDto, role: ROLE_TO_DB[createUserDto.role] },
+      data: { ...createUserDto, role: staffRoleToDb(createUserDto.role) },
     });
 
     const dto = this.toDto(user);
@@ -63,21 +54,16 @@ export class UserService {
     return { id };
   }
 
-  getEvents(): Observable<UserEvent> {
+  getEvents(): Observable<SseEvent> {
     return this.events$.asObservable();
   }
 
-  private toDto(user: {
-    id: string;
-    firstName: string;
-    lastName: string;
-    role: Role;
-  }): UserDto {
+  private toDto(user: User): UserDto {
     return {
       id: user.id,
       firstName: user.firstName,
       lastName: user.lastName,
-      role: ROLE_FROM_DB[user.role] ?? 'waiter',
+      role: staffRoleFromDb(user.role) ?? 'waiter',
     };
   }
 }

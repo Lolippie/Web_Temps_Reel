@@ -6,12 +6,16 @@ import {
 import { Prisma } from '../../generated/prisma/client';
 import {
   RESERVATION_ERROR_CODES,
+  RESERVATION_EVENTS,
+  type SseEvent,
   RESERVATION_ERROR_MESSAGES,
 } from '@web-temps-reel/shared';
 import { Subject } from 'rxjs';
 import { PrismaService } from '../prisma/prisma.service';
-import { CreateReservationDto } from './dto/create-reservation.dto';
-import { UpdateReservationDto } from './dto/update-reservation.dto';
+import type {
+  CreateReservationDto,
+  UpdateReservationDto,
+} from '@web-temps-reel/shared';
 import {
   reservationOverlapWindow,
   selectTablesForReservation,
@@ -23,7 +27,7 @@ export { selectTablesForReservation };
 
 @Injectable()
 export class ReservationService {
-  private readonly events$ = new Subject<any>();
+  private readonly events$ = new Subject<SseEvent>();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -60,7 +64,7 @@ export class ReservationService {
       });
     });
 
-    this.emit('reservation-created', reservation);
+    this.emit(RESERVATION_EVENTS.CREATED, reservation);
     this.tableAvailability.notifyChange();
     return reservation;
   }
@@ -135,7 +139,7 @@ export class ReservationService {
           data: updateReservationDto,
         });
 
-    this.emit('reservation-updated', reservation);
+    this.emit(RESERVATION_EVENTS.UPDATED, reservation);
     if (allocationChanged) {
       this.tableAvailability.notifyChange();
     }
@@ -149,7 +153,7 @@ export class ReservationService {
       },
     });
 
-    this.emit('reservation-deleted', {
+    this.emit(RESERVATION_EVENTS.DELETED, {
       id: reservation.id,
     });
     this.tableAvailability.notifyChange();

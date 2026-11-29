@@ -10,11 +10,10 @@ import {
   RESERVATION_ERROR_MESSAGES,
   ReservationDto,
   TableAvailabilityDto,
+  type AvailabilityCriteria,
 } from '@web-temps-reel/shared';
 import { ReservationService } from '../../services/reservation';
 import { TableAvailabilityService } from '../../services/table-availability';
-
-type AvailabilityCriteria = { date: Date; howMany: number };
 
 @Component({
   selector: 'app-reservation-creation-form',

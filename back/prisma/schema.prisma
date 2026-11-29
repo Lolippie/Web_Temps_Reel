@@ -84,3 +84,23 @@ model Restaurant {
   reservations Reservation[]
   tables       Table[]
 }
+
+model ChatMessage {
+  id         String   @id @default(uuid())
+  // Copie de l'auteur : le message reste lisible même si le profil est supprimé
+  authorId   String
+  authorName String
+  authorRole Role
+  // Contenu original ; la censure est appliquée à l'envoi aux clients
+  content    String
+  sentAt     DateTime @default(now())
+
+  @@index([sentAt])
+}
+
+model BannedWord {
+  id        String   @id @default(uuid())
+  // Mot normalisé (minuscules, sans accents)
+  word      String   @unique
+  createdAt DateTime @default(now())
+}

@@ -9,11 +9,14 @@ import {
   Sse,
 } from '@nestjs/common';
 import { ReservationService } from './reservation.service';
-import { CreateReservationDto } from './dto/create-reservation.dto';
-import { UpdateReservationDto } from './dto/update-reservation.dto';
+import type {
+  CreateReservationDto,
+  UpdateReservationDto,
+} from '@web-temps-reel/shared';
 import { Observable } from 'rxjs';
 import {
   createReservationSchema,
+  type SseEvent,
   updateReservationSchema,
 } from '@web-temps-reel/shared';
 import { ZodValidationPipe } from 'src/common/zod-validation.pipe';
@@ -37,7 +40,7 @@ export class ReservationController {
 
   // Doit être déclaré avant ':id', sinon GET /reservation/events est capturé par findOne.
   @Sse('events')
-  events(): Observable<any> {
+  events(): Observable<SseEvent> {
     return this.reservationService.getEvents();
   }
 

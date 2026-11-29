@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { UpdateRestaurantDto } from './dto/update-restaurant.dto';
+import type { UpdateRestaurantDto } from '@web-temps-reel/shared';
 
 @Injectable()
 export class RestaurantService {

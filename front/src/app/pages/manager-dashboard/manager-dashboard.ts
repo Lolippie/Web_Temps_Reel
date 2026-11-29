@@ -1,4 +1,5 @@
 import { ChangeDetectorRef, Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import {
   menuCategoryKeys,
@@ -8,7 +9,10 @@ import {
   StaffRole,
   staffRoleLabels,
   UserDto,
+  type BannedWordDto,
+  type CreateUserDto,
 } from '@web-temps-reel/shared';
+import { ChatModerationService } from '../../services/chat-moderation';
 import { RestaurantService } from '../../services/restaurant';
 import { StaffService } from '../../services/staff';
 
@@ -22,6 +26,7 @@ export class ManagerDashboard implements OnInit, OnDestroy {
   private readonly restaurantService = inject(RestaurantService);
   private readonly changeDetectorRef = inject(ChangeDetectorRef);
   private readonly staffService = inject(StaffService);
+  private readonly chatModeration = inject(ChatModerationService);
 
   // --- Personnel (synchronisé en SSE) ---
   readonly staffRoles = (Object.keys(staffRoleLabels) as StaffRole[]).map((role) => ({
@@ -37,7 +42,7 @@ export class ManagerDashboard implements OnInit, OnDestroy {
       users: this.staffService.users().filter((user) => user.role === role),
     })),
   );
-  staffDraft: { firstName: string; lastName: string; role: StaffRole } = {
+  staffDraft: CreateUserDto = {
     firstName: '',
     lastName: '',
     role: 'waiter',
@@ -45,6 +50,12 @@ export class ManagerDashboard implements OnInit, OnDestroy {
   readonly staffSaving = signal(false);
   readonly staffMessage = signal('');
   readonly staffFormError = signal('');
+
+  // --- Mots bannis du chat ---
+  readonly bannedWords = signal<BannedWordDto[]>([]);
+  readonly bannedWordsLoading = signal(true);
+  readonly bannedWordError = signal('');
+  bannedWordDraft = '';
 
   // --- Options du menu ---
   readonly categories = menuCategoryKeys.map((key) => ({
@@ -64,6 +75,7 @@ export class ManagerDashboard implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.staffService.connect();
+    this.loadBannedWords();
 
     this.restaurantService.getRestaurant().subscribe({
       next: (restaurant) => {
@@ -112,6 +124,47 @@ export class ManagerDashboard implements OnInit, OnDestroy {
     this.staffFormError.set('');
     this.staffService.deleteUser(user.id).subscribe({
       error: () => this.staffFormError.set('Impossible de supprimer ce membre du personnel.'),
+    });
+  }
+
+  addBannedWord(): void {
+    this.bannedWordError.set('');
+    this.chatModeration.addBannedWord({ word: this.bannedWordDraft }).subscribe({
+      next: (bannedWord) => {
+        this.bannedWords.update((words) =>
+          [...words, bannedWord].sort((a, b) => a.word.localeCompare(b.word)),
+        );
+        this.bannedWordDraft = '';
+      },
+      error: (error: unknown) => {
+        this.bannedWordError.set(
+          error instanceof HttpErrorResponse && error.status === 409
+            ? 'Ce mot est déjà banni.'
+            : 'Mot invalide : un seul mot, sans espace.',
+        );
+      },
+    });
+  }
+
+  removeBannedWord(bannedWord: BannedWordDto): void {
+    this.bannedWordError.set('');
+    this.chatModeration.removeBannedWord(bannedWord.id).subscribe({
+      next: () =>
+        this.bannedWords.update((words) => words.filter((word) => word.id !== bannedWord.id)),
+      error: () => this.bannedWordError.set('Impossible de retirer ce mot.'),
+    });
+  }
+
+  private loadBannedWords(): void {
+    this.chatModeration.getBannedWords().subscribe({
+      next: (words) => {
+        this.bannedWords.set(words);
+        this.bannedWordsLoading.set(false);
+      },
+      error: () => {
+        this.bannedWordError.set('Impossible de charger les mots bannis.');
+        this.bannedWordsLoading.set(false);
+      },
     });
   }
 

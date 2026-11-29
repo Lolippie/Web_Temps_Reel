@@ -1,6 +1,6 @@
 import { Controller, Get, Body, Patch } from '@nestjs/common';
 import { RestaurantService } from './restaurant.service';
-import { UpdateRestaurantDto } from './dto/update-restaurant.dto';
+import type { UpdateRestaurantDto } from '@web-temps-reel/shared';
 import { updateRestaurantSchema } from '@web-temps-reel/shared';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 

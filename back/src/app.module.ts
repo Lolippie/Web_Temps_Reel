@@ -8,9 +8,10 @@ import { ReservationModule } from './reservation/reservation.module';
 import { TablesModule } from './tables/tables.module';
 import { RestaurantModule } from './restaurant/restaurant.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { ChatModule } from './chat/chat.module';
 
 @Module({
-  imports: [UserModule, AuthModule, OrderModule, ReservationModule, TablesModule, RestaurantModule, PrismaModule],
+  imports: [UserModule, AuthModule, OrderModule, ReservationModule, TablesModule, RestaurantModule, PrismaModule, ChatModule],
   controllers: [AppController],
   providers: [AppService],
 })

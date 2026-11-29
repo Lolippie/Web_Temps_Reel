@@ -1,13 +1,12 @@
 import { Component, signal } from '@angular/core';
-import { UserDto } from '@web-temps-reel/shared';
+import type { ReservationTab, UserDto } from '@web-temps-reel/shared';
+import { ChatWindow } from '../../components/chat-window/chat-window';
 import { ProfileSelector } from '../../components/profile-selector/profile-selector';
 import { Reservation } from '../reservation/reservation';
 
-type ReservationTab = 'all' | 'today';
-
 @Component({
   selector: 'app-waiter-dashboard',
-  imports: [ProfileSelector, Reservation],
+  imports: [ChatWindow, ProfileSelector, Reservation],
   templateUrl: './waiter-dashboard.html',
   styleUrl: './waiter-dashboard.css',
 })

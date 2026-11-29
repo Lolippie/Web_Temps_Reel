@@ -39,3 +39,12 @@ export const tableAvailabilitySchema = z.object({
 export type TableAvailabilityQuery = z.output<typeof tableAvailabilityQuerySchema>;
 export type AvailableTableDto = z.infer<typeof availableTableSchema>;
 export type TableAvailabilityDto = z.output<typeof tableAvailabilitySchema>;
+
+/** Critères d'une recherche de disponibilité (créneau + taille du groupe). */
+export interface AvailabilityCriteria {
+  date: Date;
+  howMany: number;
+}
+
+/** Capacité d'une table, utilisée pour choisir les tables d'une réservation. */
+export type TableCapacity = AvailableTableDto;

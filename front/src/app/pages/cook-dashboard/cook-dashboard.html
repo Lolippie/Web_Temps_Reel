@@ -6,5 +6,6 @@
   @if (cook(); as current) {
     <h1>Bonjour {{ current.firstName }}</h1>
     <p>Les commandes à préparer s'afficheront ici.</p>
+    <app-chat-window [user]="current" />
   }
 </section>

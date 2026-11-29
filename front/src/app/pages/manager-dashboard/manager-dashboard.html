@@ -63,6 +63,45 @@
 </section>
 
 <section class="menu-settings">
+  <p class="menu-settings__eyebrow">Modération</p>
+  <h1>Mots bannis du chat</h1>
+  <p>Ces mots sont masqués (***) dans le chat des serveurs et cuisiniers, y compris dans les anciens messages.</p>
+
+  <form class="staff-form" #bannedForm="ngForm" (ngSubmit)="addBannedWord()">
+    <div>
+      <label for="banned-word">Mot à bannir</label>
+      <input id="banned-word" name="bannedWord" [(ngModel)]="bannedWordDraft" required maxlength="50" />
+    </div>
+    <button type="submit" [disabled]="bannedForm.invalid">Bannir</button>
+  </form>
+
+  @if (bannedWordError()) {
+    <p role="alert">{{ bannedWordError() }}</p>
+  }
+
+  @if (bannedWordsLoading()) {
+    <p>Chargement des mots bannis...</p>
+  } @else {
+    <ul class="banned-words">
+      @for (bannedWord of bannedWords(); track bannedWord.id) {
+        <li>
+          {{ bannedWord.word }}
+          <button
+            type="button"
+            (click)="removeBannedWord(bannedWord)"
+            [attr.aria-label]="'Retirer le mot ' + bannedWord.word"
+          >
+            ×
+          </button>
+        </li>
+      } @empty {
+        <li class="banned-words__empty">Aucun mot banni.</li>
+      }
+    </ul>
+  }
+</section>
+
+<section class="menu-settings">
   <p class="menu-settings__eyebrow">Configuration</p>
   <h1>Options du restaurant</h1>
   <p>Ajoutez les choix proposés pour chaque étape du repas, un choix par ligne.</p>

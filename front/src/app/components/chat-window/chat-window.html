@@ -1,0 +1,80 @@
+<section
+  class="chat"
+  [class.chat--minimized]="mode() === 'minimized'"
+  [class.chat--fullscreen]="mode() === 'fullscreen'"
+  aria-label="Chat serveurs et cuisiniers"
+>
+  <header class="chat__header">
+    <button
+      type="button"
+      class="chat__title"
+      (click)="toggleMinimized()"
+      [attr.aria-expanded]="mode() !== 'minimized'"
+    >
+      <span class="chat__dot" [class]="'chat__dot chat__dot--' + status()" aria-hidden="true"></span>
+      <span>Chat équipe</span>
+      @if (unread() > 0) {
+        <span class="chat__badge" aria-label="{{ unread() }} message(s) non lu(s)">{{ unread() }}</span>
+      }
+    </button>
+
+    <div class="chat__actions">
+      @if (mode() !== 'minimized') {
+        <button
+          type="button"
+          (click)="toggleFullscreen()"
+          [attr.aria-label]="mode() === 'fullscreen' ? 'Quitter le plein écran' : 'Plein écran'"
+          [title]="mode() === 'fullscreen' ? 'Quitter le plein écran' : 'Plein écran'"
+        >
+          {{ mode() === 'fullscreen' ? '🗗' : '⛶' }}
+        </button>
+      }
+      <button
+        type="button"
+        (click)="toggleMinimized()"
+        [attr.aria-label]="mode() === 'minimized' ? 'Ouvrir le chat' : 'Réduire le chat'"
+        [title]="mode() === 'minimized' ? 'Ouvrir' : 'Réduire'"
+      >
+        {{ mode() === 'minimized' ? '▴' : '▾' }}
+      </button>
+    </div>
+  </header>
+
+  @if (mode() !== 'minimized') {
+    <p class="chat__status">{{ statusLabel() }} · {{ user().firstName }} {{ user().lastName }}</p>
+
+    <ol class="chat__messages" #messageList aria-live="polite">
+      @for (message of messages(); track message.id) {
+        <li class="chat__message" [class.chat__message--mine]="isMine(message.authorId)">
+          <span class="chat__meta">
+            @if (!isMine(message.authorId)) {
+              <strong>{{ message.authorName }}</strong>
+              <span class="chat__role">{{ roleLabels[message.authorRole] }}</span>
+            }
+            <time [attr.datetime]="message.sentAt.toISOString()">{{ message.sentAt | date: 'HH:mm' }}</time>
+          </span>
+          <span class="chat__bubble">{{ message.content }}</span>
+        </li>
+      } @empty {
+        <li class="chat__empty">Aucun message pour le moment.</li>
+      }
+    </ol>
+
+    @if (error()) {
+      <p class="chat__error" role="alert">{{ error() }}</p>
+    }
+
+    <form class="chat__form" (ngSubmit)="send()">
+      <input
+        name="draft"
+        [(ngModel)]="draft"
+        [maxlength]="maxLength"
+        placeholder="Votre message..."
+        autocomplete="off"
+        aria-label="Message"
+        [disabled]="status() !== 'connected'"
+      />
+      <button type="submit" [disabled]="status() !== 'connected' || !draft.trim()">Envoyer</button>
+    </form>
+  }
+</section>

@@ -1,7 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import {
   TABLE_AVAILABILITY_LONG_POLL_TIMEOUT_MS,
-  TableAvailabilityDto,
+  type AvailabilityCriteria,
+  type TableAvailabilityDto,
 } from '@web-temps-reel/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -9,11 +10,6 @@ import {
   selectTablesForReservation,
 } from './table-allocation';
 import { TableAvailabilityNotifier } from './table-availability.notifier';
-
-export type AvailabilityCriteria = {
-  date: Date;
-  howMany: number;
-};
 
 @Injectable()
 export class TablesService {

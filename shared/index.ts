@@ -3,3 +3,7 @@ export * from './schemas/user.schema';
 export * from './schemas/reservation.schema';
 export * from './schemas/restaurant.schema';
 export * from './schemas/table.schema';
+export * from './schemas/events.schema';
+export * from './schemas/chat.schema';
+export * from './utils/censor';
+export * from './types/ui';
