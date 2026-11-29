@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
-  kitchenCategoryOrder,
+  ORDER_TAKING_STEPS,
   menuCategoryLabels,
   orderItemStatusLabels,
   type MenuItem,
@@ -22,6 +22,7 @@ import {
   type RestaurantMenuOptions,
   type UserDto,
   type MenuCategory,
+  type OrderTakingStepKey,
 } from '@web-temps-reel/shared';
 import { OrdersService } from '../../services/orders';
 import { ReservationService } from '../../services/reservation';
@@ -35,7 +36,7 @@ import { TablesService } from '../../services/tables';
  */
 @Component({
   selector: 'app-waiter-orders',
-  imports: [DatePipe, FormsModule],
+  imports: [DatePipe, FormsModule, NgTemplateOutlet],
   templateUrl: './waiter-orders.html',
   styleUrl: './waiter-orders.css',
 })
@@ -52,12 +53,38 @@ export class WaiterOrders implements OnInit, OnDestroy {
   readonly categoryLabels = menuCategoryLabels;
   readonly statusLabels = orderItemStatusLabels;
   readonly menu = signal<RestaurantMenuOptions | null>(null);
+
+  // --- Étapes : boissons + entrées, plats, desserts, puis récapitulatif ---
+  readonly steps: ReadonlyArray<{ key: OrderTakingStepKey; label: string }> = [
+    ...ORDER_TAKING_STEPS.map(({ key, label }) => ({ key, label })),
+    { key: 'summary', label: 'Récapitulatif' },
+  ];
+  readonly stepIndex = signal(0);
+  readonly currentStep = computed(() => this.steps[this.stepIndex()]);
+  readonly isSummary = computed(() => this.currentStep().key === 'summary');
+
+  /** Catégories du menu de l'étape courante. */
   readonly menuSections = computed(() => {
     const menu = this.menu();
-    return menu
-      ? kitchenCategoryOrder.map((category) => ({ category, items: menu[category] }))
+    const step = ORDER_TAKING_STEPS[this.stepIndex()];
+    return menu && step
+      ? step.categories.map((category) => ({ category, items: menu[category] }))
       : [];
   });
+
+  /** Lignes saisies, regroupées par étape (pour la barre d'étapes et le récapitulatif). */
+  readonly linesByStep = computed(() =>
+    ORDER_TAKING_STEPS.map((step) => ({
+      key: step.key,
+      label: step.label,
+      lines: this.lines().filter((line) =>
+        (step.categories as readonly MenuCategory[]).includes(line.category),
+      ),
+    })),
+  );
+  readonly currentStepLines = computed(
+    () => this.linesByStep()[this.stepIndex()]?.lines ?? [],
+  );
 
   readonly selectedReservationId = signal('');
   readonly lines = signal<OrderDraftLine[]>([]);
@@ -114,6 +141,14 @@ export class WaiterOrders implements OnInit, OnDestroy {
     this.ordersService.disconnect();
     this.reservationService.disconnect();
     this.tablesService.disconnect();
+  }
+
+  categoryLabel(category: MenuCategory): string {
+    return menuCategoryLabels[category];
+  }
+
+  goToStep(index: number): void {
+    this.stepIndex.set(Math.min(Math.max(index, 0), this.steps.length - 1));
   }
 
   addLine(category: MenuCategory, item: MenuItem): void {
@@ -177,6 +212,7 @@ export class WaiterOrders implements OnInit, OnDestroy {
         next: () => {
           this.message.set('Commande envoyée en cuisine.');
           this.lines.set([]);
+          this.stepIndex.set(0);
           this.sending.set(false);
         },
         error: (error: unknown) => {

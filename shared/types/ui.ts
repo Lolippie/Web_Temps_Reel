@@ -13,3 +13,12 @@ export interface OrderDraftLine {
   ingredients: string[];
   removedIngredients: string[];
 }
+
+/** Étapes de la prise de commande : boissons + entrées, plats, puis desserts. */
+export const ORDER_TAKING_STEPS = [
+  { key: 'starters', label: 'Boissons & entrées', categories: ['drink', 'starter'] },
+  { key: 'mains', label: 'Plats', categories: ['mainCourse'] },
+  { key: 'desserts', label: 'Desserts', categories: ['dessert'] },
+] as const satisfies ReadonlyArray<{ key: string; label: string; categories: readonly MenuCategory[] }>;
+
+export type OrderTakingStepKey = (typeof ORDER_TAKING_STEPS)[number]['key'] | 'summary';

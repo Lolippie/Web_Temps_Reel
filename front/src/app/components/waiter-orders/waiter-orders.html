@@ -19,67 +19,132 @@
         }
       </select>
 
-      <div class="menu">
-        @for (section of menuSections(); track section.category) {
-          <div class="menu__section">
-            <h3>{{ categoryLabels[section.category] }}</h3>
-            @for (item of section.items; track item.name) {
-              <button type="button" class="menu__dish" (click)="addLine(section.category, item)">
-                + {{ item.name }}
-              </button>
-            } @empty {
-              <p class="orders__muted">Rien au menu.</p>
-            }
-          </div>
-        }
-      </div>
-
-      @if (lines().length > 0) {
-        <ul class="draft">
-          @for (line of lines(); track line.key) {
-            <li class="draft__line">
-              <div class="draft__head">
-                <span class="draft__category">{{ categoryLabels[line.category] }}</span>
-                <strong>{{ line.name }}</strong>
-                <input
-                  type="number"
-                  min="1"
-                  [value]="line.quantity"
-                  (change)="setQuantity(line.key, +$any($event.target).value)"
-                  [attr.aria-label]="'Quantité ' + line.name"
-                />
-                <button type="button" class="link" (click)="removeLine(line.key)" [attr.aria-label]="'Retirer ' + line.name">
-                  ×
-                </button>
-              </div>
-              @if (line.ingredients.length > 0) {
-                <div class="draft__ingredients">
-                  <span>Retirer :</span>
-                  @for (ingredient of line.ingredients; track ingredient) {
-                    <button
-                      type="button"
-                      class="chip"
-                      [class.chip--removed]="line.removedIngredients.includes(ingredient)"
-                      [attr.aria-pressed]="line.removedIngredients.includes(ingredient)"
-                      (click)="toggleIngredient(line.key, ingredient)"
-                    >
-                      {{ ingredient }}
-                    </button>
-                  }
-                </div>
+      <!-- Étapes : boissons + entrées, plats, desserts, récapitulatif -->
+      <ol class="steps" aria-label="Étapes de la commande">
+        @for (step of steps; track step.key; let index = $index) {
+          <li>
+            <button
+              type="button"
+              class="steps__step"
+              [class.steps__step--active]="index === stepIndex()"
+              [class.steps__step--done]="index < stepIndex()"
+              [attr.aria-current]="index === stepIndex() ? 'step' : null"
+              (click)="goToStep(index)"
+            >
+              <span class="steps__number">{{ index + 1 }}</span>
+              {{ step.label }}
+              @if (linesByStep()[index]?.lines?.length; as count) {
+                <span class="steps__count">{{ count }}</span>
               }
-            </li>
+            </button>
+          </li>
+        }
+      </ol>
+
+      @if (!isSummary()) {
+        <div class="menu">
+          @for (section of menuSections(); track section.category) {
+            <div class="menu__section">
+              <h3>{{ categoryLabels[section.category] }}</h3>
+              @for (item of section.items; track item.name) {
+                <button type="button" class="menu__dish" (click)="addLine(section.category, item)">
+                  + {{ item.name }}
+                </button>
+              } @empty {
+                <p class="orders__muted">Rien au menu.</p>
+              }
+            </div>
           }
-        </ul>
+        </div>
+
+        @if (currentStepLines().length > 0) {
+          <ul class="draft">
+            @for (line of currentStepLines(); track line.key) {
+              <ng-container *ngTemplateOutlet="draftLine; context: { $implicit: line }" />
+            }
+          </ul>
+        } @else {
+          <p class="orders__muted">Rien de choisi pour cette étape (vous pouvez passer à la suivante).</p>
+        }
+
+        <div class="steps__nav">
+          <button type="button" class="secondary" (click)="goToStep(stepIndex() - 1)" [disabled]="stepIndex() === 0">
+            Précédent
+          </button>
+          <button type="button" (click)="goToStep(stepIndex() + 1)">
+            Suivant : {{ steps[stepIndex() + 1].label }}
+          </button>
+        </div>
+      } @else {
+        <div class="summary">
+          @for (group of linesByStep(); track group.key; let index = $index) {
+            <div class="summary__group">
+              <h3>
+                {{ group.label }}
+                <button type="button" class="link-text" (click)="goToStep(index)">Modifier</button>
+              </h3>
+              @if (group.lines.length > 0) {
+                <ul class="draft">
+                  @for (line of group.lines; track line.key) {
+                    <ng-container *ngTemplateOutlet="draftLine; context: { $implicit: line }" />
+                  }
+                </ul>
+              } @else {
+                <p class="orders__muted">Rien.</p>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="steps__nav">
+          <button type="button" class="secondary" (click)="goToStep(stepIndex() - 1)">Précédent</button>
+          <button
+            type="button"
+            (click)="send()"
+            [disabled]="sending() || !selectedReservationId() || lines().length === 0"
+          >
+            {{ sending() ? 'Envoi...' : 'Envoyer en cuisine' }}
+          </button>
+        </div>
+        @if (!selectedReservationId()) {
+          <p class="orders__error">Choisissez la réservation / les tables en haut.</p>
+        }
       }
 
-      <button
-        type="button"
-        (click)="send()"
-        [disabled]="sending() || !selectedReservationId() || lines().length === 0"
-      >
-        {{ sending() ? 'Envoi...' : 'Envoyer en cuisine' }}
-      </button>
+      <ng-template #draftLine let-line>
+        <li class="draft__line">
+          <div class="draft__head">
+            <span class="draft__category">{{ categoryLabel(line.category) }}</span>
+            <strong>{{ line.name }}</strong>
+            <input
+              type="number"
+              min="1"
+              [value]="line.quantity"
+              (change)="setQuantity(line.key, +$any($event.target).value)"
+              [attr.aria-label]="'Quantité ' + line.name"
+            />
+            <button type="button" class="link" (click)="removeLine(line.key)" [attr.aria-label]="'Retirer ' + line.name">
+              ×
+            </button>
+          </div>
+          @if (line.ingredients.length > 0) {
+            <div class="draft__ingredients">
+              <span>Retirer :</span>
+              @for (ingredient of line.ingredients; track ingredient) {
+                <button
+                  type="button"
+                  class="chip"
+                  [class.chip--removed]="line.removedIngredients.includes(ingredient)"
+                  [attr.aria-pressed]="line.removedIngredients.includes(ingredient)"
+                  (click)="toggleIngredient(line.key, ingredient)"
+                >
+                  {{ ingredient }}
+                </button>
+              }
+            </div>
+          }
+        </li>
+      </ng-template>
     }
 
     @if (message()) {

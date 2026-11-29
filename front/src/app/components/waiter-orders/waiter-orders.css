@@ -217,3 +217,82 @@ button:disabled {
 .order__item--in_progress .order__status { color: #d97706; }
 .order__item--ready .order__status { color: #16a34a; }
 .order__item--served { opacity: 0.5; }
+
+/* Étapes de la commande */
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps .steps__step {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.7rem;
+  font-weight: 600;
+  color: #64748b;
+  background: #f1f5f9;
+}
+
+.steps .steps__step--done {
+  color: #3730a3;
+  background: #e0e7ff;
+}
+
+.steps .steps__step--active {
+  color: #fff;
+  background: #4f46e5;
+}
+
+.steps__number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.3rem;
+  height: 1.3rem;
+  font-size: 0.75rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.steps__count {
+  padding: 0 0.4rem;
+  font-size: 0.75rem;
+  color: #166534;
+  background: #dcfce7;
+  border-radius: 999px;
+}
+
+.steps__nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.steps__nav button.secondary {
+  color: #4f46e5;
+  background: #eef2ff;
+}
+
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.summary__group h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.summary .link-text {
+  padding: 0;
+  font-size: 0.85rem;
+  color: #4f46e5;
+  background: transparent;
+}
