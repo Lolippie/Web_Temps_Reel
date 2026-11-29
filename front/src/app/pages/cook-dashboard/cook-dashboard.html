@@ -5,7 +5,8 @@
 
   @if (cook(); as current) {
     <h1>Bonjour {{ current.firstName }}</h1>
-    <p>Les commandes à préparer s'afficheront ici.</p>
+    <p class="board__subtitle">Vos postes : {{ categoriesLabel() || 'aucun' }}</p>
+    <app-kitchen-board [cook]="current" />
     <app-chat-window [user]="current" />
   }
 </section>

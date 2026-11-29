@@ -1,0 +1,67 @@
+<section class="kitchen">
+  <div class="kitchen__header">
+    <h2>Commandes</h2>
+    <p>
+      Mise à jour toutes les {{ pollSeconds }} s
+      @if (lastUpdate(); as updatedAt) {
+        · dernière à {{ updatedAt | date: 'HH:mm:ss' }}
+      }
+      <button type="button" class="kitchen__refresh" (click)="refresh()">Rafraîchir</button>
+    </p>
+  </div>
+
+  @if (error()) {
+    <p class="kitchen__error" role="alert">{{ error() }}</p>
+  }
+
+  @if (columns().length === 0) {
+    <p>Aucun type de plat ne vous est assigné : demandez au manager.</p>
+  } @else {
+    <div class="kitchen__columns">
+      @for (column of columns(); track column.category) {
+        <div class="kitchen__column">
+          <h3>{{ categoryLabels[column.category] }} <span>({{ column.items.length }})</span></h3>
+          @for (entry of column.items; track entry.item.id) {
+            <article class="ticket" [class]="'ticket ticket--' + entry.item.status">
+              <header>
+                <strong>T{{ entry.order.tableNumbers.join(', T') }}</strong>
+                <span>{{ entry.order.createdAt | date: 'HH:mm' }}</span>
+              </header>
+              <p class="ticket__dish">{{ entry.item.quantity }} × {{ entry.item.name }}</p>
+              @if (entry.item.removedIngredients.length > 0) {
+                <p class="ticket__removed">Sans : {{ entry.item.removedIngredients.join(', ') }}</p>
+              }
+              <p class="ticket__meta">{{ entry.order.waiterName }} · {{ statusLabels[entry.item.status] }}</p>
+              <div class="ticket__actions">
+                @if (entry.item.status === 'todo') {
+                  <button
+                    type="button"
+                    class="secondary"
+                    (click)="setStatus(entry.item.id, 'in_progress')"
+                    [disabled]="busyItem() === entry.item.id"
+                  >
+                    Commencer
+                  </button>
+                }
+                @if (entry.item.status === 'todo' || entry.item.status === 'in_progress') {
+                  <button
+                    type="button"
+                    (click)="setStatus(entry.item.id, 'ready')"
+                    [disabled]="busyItem() === entry.item.id"
+                  >
+                    Prêt
+                  </button>
+                }
+                @if (entry.item.status === 'ready') {
+                  <span class="ticket__waiting">En attente du serveur</span>
+                }
+              </div>
+            </article>
+          } @empty {
+            <p class="kitchen__empty">Rien à préparer.</p>
+          }
+        </div>
+      }
+    </div>
+  }
+</section>

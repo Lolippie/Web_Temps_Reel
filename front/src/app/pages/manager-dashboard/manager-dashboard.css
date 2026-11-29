@@ -111,3 +111,113 @@
 .staff-group__empty {
   color: #6b7280;
 }
+
+.staff-member {
+  flex-wrap: wrap;
+}
+
+.staff-member small {
+  margin-left: 0.4rem;
+  color: #64748b;
+}
+
+.staff-member__types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  width: 100%;
+  margin-top: 0.35rem;
+}
+
+.menu-settings .type-chip {
+  margin: 0;
+  padding: 0.2rem 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #64748b;
+  background: #f1f5f9;
+  border-radius: 999px;
+}
+
+.menu-settings .type-chip--on {
+  color: #fff;
+  background: #4f46e5;
+}
+
+.dish-types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+}
+
+.dish-types label {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-weight: 500;
+}
+
+.tables-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tables-list__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.tables-list__row strong {
+  width: 2.5rem;
+}
+
+.tables-list__row label {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 500;
+}
+
+.tables-list__row input,
+.tables-list__row select {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font: inherit;
+}
+
+.tables-list__row input {
+  width: 4rem;
+}
+
+.tables-list__state {
+  margin-left: auto;
+  color: #64748b;
+  font-size: 0.9rem;
+}
+
+.tables-list__row--retiring .tables-list__state {
+  color: #92400e;
+  font-weight: 600;
+}
+
+.menu-settings .tables-list__secondary {
+  margin: 0;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.85rem;
+  color: #4f46e5;
+  background: #eef2ff;
+}

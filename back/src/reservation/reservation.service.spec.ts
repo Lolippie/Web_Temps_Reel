@@ -1,187 +1,198 @@
+import { ConflictException } from '@nestjs/common';
+import { Test, TestingModule } from '@nestjs/testing';
 import {
   RESERVATION_ERROR_CODES,
-  RESERVATION_ERROR_MESSAGES,
+  RESERVATION_EVENTS,
+  WALK_IN_NAME,
 } from '@web-temps-reel/shared';
-import { Test, TestingModule } from '@nestjs/testing';
 import { PrismaService } from '../prisma/prisma.service';
-import { TableAvailabilityNotifier } from '../tables/table-availability.notifier';
-import {
-  ReservationService,
-  selectTablesForReservation,
-} from './reservation.service';
+import { EventBus } from '../realtime/event-bus';
+import { TableAvailabilityNotifier } from '../realtime/table-availability.notifier';
+import { TablesService } from '../tables/tables.service';
+import { ReservationService } from './reservation.service';
+
 jest.mock('../prisma/prisma.service', () => ({
   PrismaService: class PrismaService {},
 }));
 
-describe('ReservationService', () => {
-  type MockTransaction = {
-    restaurant: {
-      findFirst: () => Promise<{
-        id: string;
-        menuOptions: {
-          drink: string[];
-          starter: string[];
-          mainCourse: string[];
-          dessert: string[];
-        };
-      }>;
-    };
-    $queryRaw: (
-      query: TemplateStringsArray,
-      ...values: string[]
-    ) => Promise<unknown>;
-    table: {
-      findMany: (
-        args: unknown,
-      ) => Promise<Array<{ id: string; maxNumberOfGuests: number }>>;
-    };
-    reservation: {
-      create: (args: ReservationCreateArgs) => Promise<{ id: string }>;
-    };
-  };
-  type ReservationCreateArgs = {
-    data: {
-      nameBooker: string;
-      firstNameBooker: string;
-      howMany: number;
-      date: Date;
-      restaurantId: string;
-      tables: { connect: Array<{ id: string }> };
-    };
-  };
-  type TransactionOperation = (tx: MockTransaction) => Promise<unknown>;
+const MIN = 60 * 1000;
 
+describe('ReservationService', () => {
   let service: ReservationService;
-  let tx: MockTransaction;
-  const prismaMock = {
-    $transaction: jest.fn((operation: TransactionOperation) => operation(tx)),
+  let events: Array<{ type: string; data: unknown }>;
+  let stored: Record<string, unknown> | null;
+
+  const record = (overrides: Record<string, unknown> = {}) => ({
+    id: 'r-1',
+    nameBooker: 'Durand',
+    firstNameBooker: 'Paul',
+    howMany: 4,
+    date: new Date(Date.now() + 10 * MIN),
+    status: 'CONFIRMED',
+    seatedAt: null,
+    waiterId: 'bob',
+    restaurantId: 'restaurant-1',
+    tables: [{ id: 't3' }],
+    ...overrides,
+  });
+
+  const tx = {
+    restaurant: {
+      findFirst: jest.fn(() => Promise.resolve({ id: 'restaurant-1' })),
+    },
+    $queryRaw: jest.fn(() => Promise.resolve([])),
+    reservation: {
+      create: jest.fn(({ data }: { data: Record<string, unknown> }) =>
+        Promise.resolve(
+          record({
+            ...data,
+            tables: (data.tables as { connect: { id: string }[] }).connect,
+          }),
+        ),
+      ),
+      findUnique: jest.fn(() => Promise.resolve(stored)),
+      update: jest.fn(({ data }: { data: Record<string, unknown> }) =>
+        Promise.resolve({ ...stored, ...data }),
+      ),
+      findMany: jest.fn(() => Promise.resolve([])),
+    },
   };
-  const emptyMenu = {
-    drink: [],
-    starter: [],
-    mainCourse: [],
-    dessert: [],
+  const prismaMock = {
+    ...tx,
+    $transaction: jest.fn((operation: (client: typeof tx) => unknown) =>
+      operation(tx),
+    ),
+  };
+  const tablesServiceMock = {
+    findFreeTables: jest.fn(),
+    setOccupied: jest.fn((_db: unknown, ids: string[], occupied: boolean) =>
+      Promise.resolve(ids.map((id) => ({ id, occupied }))),
+    ),
+    publishTables: jest.fn(),
   };
 
   beforeEach(async () => {
+    jest.clearAllMocks();
+    stored = null;
+    tablesServiceMock.findFreeTables.mockResolvedValue({
+      freeTables: [
+        { id: 't1', maxNumberOfGuests: 2, waiterId: 'alice' },
+        { id: 't2', maxNumberOfGuests: 4, waiterId: 'bob' },
+        { id: 't3', maxNumberOfGuests: 4, waiterId: 'bob' },
+      ],
+      reservationsByWaiter: new Map(),
+    });
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ReservationService,
-        { provide: PrismaService, useValue: prismaMock },
+        EventBus,
         TableAvailabilityNotifier,
+        { provide: PrismaService, useValue: prismaMock },
+        { provide: TablesService, useValue: tablesServiceMock },
       ],
     }).compile();
 
-    service = module.get<ReservationService>(ReservationService);
-    jest.clearAllMocks();
+    service = module.get(ReservationService);
+    events = [];
+    module
+      .get(EventBus)
+      .stream('reservations')
+      .subscribe((event) => events.push(event));
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
-  it('selects the smallest number of tables that fits the party', () => {
-    const tables = [
-      { id: 'table-1', maxNumberOfGuests: 4 },
-      { id: 'table-2', maxNumberOfGuests: 4 },
-      { id: 'table-3', maxNumberOfGuests: 6 },
-      { id: 'table-4', maxNumberOfGuests: 2 },
-    ];
-
-    expect(selectTablesForReservation(tables, 10)).toEqual([
-      tables[0],
-      tables[2],
-    ]);
-  });
-
-  it('does not allocate more than three tables', () => {
-    const tables = Array.from({ length: 4 }, (_, index) => ({
-      id: `table-${index}`,
-      maxNumberOfGuests: 3,
-    }));
-
-    expect(selectTablesForReservation(tables, 10)).toBeNull();
-  });
-
-  it('allocates tables and checks the full 90-minute reservation interval', async () => {
-    const date = new Date('2026-11-20T18:00:00.000Z');
-    const tables = [
-      { id: 'table-1', maxNumberOfGuests: 4 },
-      { id: 'table-2', maxNumberOfGuests: 6 },
-    ];
-    let createArgs: ReservationCreateArgs | undefined;
-    tx = {
-      restaurant: {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'restaurant-1',
-          menuOptions: emptyMenu,
-        }),
-      },
-      $queryRaw: jest.fn(),
-      table: { findMany: jest.fn().mockResolvedValue(tables) },
-      reservation: {
-        create: jest.fn((args: ReservationCreateArgs) => {
-          createArgs = args;
-          return Promise.resolve({ id: 'reservation-1' });
-        }),
-      },
-    };
-
-    await service.create({
-      nameBooker: 'Alex',
-      firstNameBooker: 'Alex',
-      howMany: 10,
-      date,
+  it('books on the zone of the waiter with the most free tables', async () => {
+    const reservation = await service.create({
+      nameBooker: 'Durand',
+      firstNameBooker: 'Paul',
+      howMany: 4,
+      date: new Date('2026-12-01T19:00:00Z'),
     });
 
-    expect(tx.table.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: {
-          restaurantId: 'restaurant-1',
-          reservations: {
-            none: {
-              date: {
-                gt: new Date('2026-11-20T16:30:00.000Z'),
-                lt: new Date('2026-11-20T19:30:00.000Z'),
-              },
-            },
-          },
-        },
-      }),
-    );
-    expect(createArgs?.data.tables.connect).toEqual([
-      { id: 'table-1' },
-      { id: 'table-2' },
-    ]);
+    expect(reservation.waiterId).toBe('bob');
+    expect(reservation.tableIds).toEqual(['t2']);
+    expect(reservation.status).toBe('confirmed');
+    expect(events[0].type).toBe(RESERVATION_EVENTS.CREATED);
   });
 
-  it('reports a conflict when the available tables cannot seat the party', async () => {
-    tx = {
-      restaurant: {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'restaurant-1',
-          menuOptions: emptyMenu,
-        }),
-      },
-      $queryRaw: jest.fn(),
-      table: { findMany: jest.fn().mockResolvedValue([]) },
-      reservation: { create: jest.fn() },
-    };
-
+  it('reports a conflict when no tables can seat the party', async () => {
     await expect(
       service.create({
-        nameBooker: 'Alex',
-        firstNameBooker: 'Alex',
-        howMany: 2,
-        date: new Date('2026-11-20T18:00:00.000Z'),
+        nameBooker: 'Durand',
+        firstNameBooker: 'Paul',
+        howMany: 20,
+        date: new Date('2026-12-01T19:00:00Z'),
       }),
     ).rejects.toMatchObject({
-      response: {
-        code: RESERVATION_ERROR_CODES.NO_TABLES_AVAILABLE,
-        message: RESERVATION_ERROR_MESSAGES.NO_TABLES_AVAILABLE,
-      },
+      response: { code: RESERVATION_ERROR_CODES.NO_TABLES_AVAILABLE },
       status: 409,
     });
     expect(tx.reservation.create).not.toHaveBeenCalled();
+  });
+
+  it('seats a reservation and occupies its tables', async () => {
+    stored = record();
+    const reservation = await service.seat('r-1');
+
+    expect(reservation.status).toBe('seated');
+    expect(reservation.seatedAt).toBeInstanceOf(Date);
+    expect(tablesServiceMock.setOccupied).toHaveBeenCalledWith(
+      tx,
+      ['t3'],
+      true,
+    );
+    expect(tablesServiceMock.publishTables).toHaveBeenCalled();
+  });
+
+  it('refuses to seat guests more than 30 minutes early', async () => {
+    stored = record({ date: new Date(Date.now() + 45 * MIN) });
+    await expect(service.seat('r-1')).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('frees the tables when the guests leave', async () => {
+    stored = record({ status: 'SEATED', seatedAt: new Date() });
+    const reservation = await service.complete('r-1');
+
+    expect(reservation.status).toBe('completed');
+    expect(tablesServiceMock.setOccupied).toHaveBeenCalledWith(
+      tx,
+      ['t3'],
+      false,
+    );
+  });
+
+  it('seats walk-in guests on free tables', async () => {
+    const reservation = await service.createWalkIn({
+      howMany: 3,
+      tableIds: ['t2'],
+    });
+
+    expect(reservation.nameBooker).toBe(WALK_IN_NAME);
+    expect(reservation.status).toBe('seated');
+    expect(reservation.waiterId).toBe('bob');
+    expect(tablesServiceMock.setOccupied).toHaveBeenCalledWith(
+      tx,
+      ['t2'],
+      true,
+    );
+  });
+
+  it('refuses a walk-in on tables that are not free or too small', async () => {
+    await expect(
+      service.createWalkIn({ howMany: 5, tableIds: ['t1'] }),
+    ).rejects.toMatchObject({
+      response: { code: RESERVATION_ERROR_CODES.TABLES_NOT_FREE },
+    });
+  });
+
+  it('marks guests more than 1 hour late as no-show', async () => {
+    tx.reservation.findMany.mockResolvedValueOnce([{ id: 'r-1' }] as never);
+    stored = record({ date: new Date(Date.now() - 61 * MIN) });
+
+    expect(await service.markNoShows()).toBe(1);
+    expect(tx.reservation.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { status: 'NO_SHOW' } }),
+    );
+    expect(events.at(-1)?.type).toBe(RESERVATION_EVENTS.UPDATED);
   });
 });

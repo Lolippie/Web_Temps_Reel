@@ -24,3 +24,8 @@
     padding: 1rem;
   }
 }
+
+.board__subtitle {
+  margin: 0 0 1.5rem;
+  color: #64748b;
+}

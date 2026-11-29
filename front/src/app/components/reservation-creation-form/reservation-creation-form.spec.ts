@@ -47,6 +47,10 @@ describe('ReservationCreationForm', () => {
       firstNameBooker: 'Alex',
       howMany: 2,
       date: new Date('2026-11-03T19:00:00'),
+      status: 'confirmed',
+      waiterId: null,
+      tableIds: ['table-1'],
+      seatedAt: null,
     };
     reservationService.createReservation.mockReturnValue(of(reservation));
     component.nameBooker = reservation.nameBooker;

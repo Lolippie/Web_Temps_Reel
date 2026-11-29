@@ -1,7 +1,10 @@
 <section class="menu-settings">
   <p class="menu-settings__eyebrow">Équipe</p>
   <h1>Personnel</h1>
-  <p>Ajoutez les serveurs et cuisiniers. Ils pourront ensuite choisir leur profil sur leur board.</p>
+  <p>
+    Ajoutez les serveurs et cuisiniers. Ils choisiront ensuite leur profil sur leur board. Un cuisinier
+    est assigné à un ou plusieurs types de plats.
+  </p>
 
   <form class="staff-form" #staffForm="ngForm" (ngSubmit)="addStaff()">
     <div>
@@ -20,7 +23,27 @@
         }
       </select>
     </div>
-    <button type="submit" [disabled]="staffSaving() || staffForm.invalid">
+    @if (staffDraft.role === 'cook') {
+      <fieldset class="dish-types">
+        <legend>Types de plats</legend>
+        @for (type of dishTypes; track type.key) {
+          <label>
+            <input
+              type="checkbox"
+              [checked]="staffDraft.categories.includes(type.key)"
+              (change)="toggleDraftCategory(type.key)"
+            />
+            {{ type.label }}
+          </label>
+        }
+      </fieldset>
+    }
+    <button
+      type="submit"
+      [disabled]="
+        staffSaving() || staffForm.invalid || (staffDraft.role === 'cook' && staffDraft.categories.length === 0)
+      "
+    >
       {{ staffSaving() ? 'Ajout...' : 'Ajouter' }}
     </button>
   </form>
@@ -42,8 +65,13 @@
         <div class="staff-group">
           <h2>{{ group.label }}s ({{ group.users.length }})</h2>
           @for (user of group.users; track user.id) {
-            <p class="staff-member">
-              <span>{{ user.firstName }} {{ user.lastName }}</span>
+            <div class="staff-member">
+              <span>
+                {{ user.firstName }} {{ user.lastName }}
+                @if (user.role === 'waiter') {
+                  <small>{{ tableCountByWaiter().get(user.id) ?? 0 }} table(s)</small>
+                }
+              </span>
               <button
                 type="button"
                 class="staff-member__remove"
@@ -52,13 +80,121 @@
               >
                 Supprimer
               </button>
-            </p>
+              @if (user.role === 'cook') {
+                <div class="staff-member__types">
+                  @for (type of dishTypes; track type.key) {
+                    <button
+                      type="button"
+                      class="type-chip"
+                      [class.type-chip--on]="user.categories.includes(type.key)"
+                      [attr.aria-pressed]="user.categories.includes(type.key)"
+                      (click)="toggleCookCategory(user, type.key)"
+                    >
+                      {{ type.label }}
+                    </button>
+                  }
+                </div>
+              }
+            </div>
           } @empty {
             <p class="staff-group__empty">Aucun {{ group.label.toLowerCase() }} enregistré.</p>
           }
         </div>
       }
     </div>
+  }
+</section>
+
+<section class="menu-settings">
+  <p class="menu-settings__eyebrow">Salle</p>
+  <h1>Tables et zones</h1>
+  <p>
+    Chaque table appartient à la zone d'un serveur. Une table qui a encore des réservations ne peut pas
+    être supprimée : elle passe en retrait et n'accepte plus de nouvelles réservations.
+  </p>
+
+  <form class="staff-form" #tableForm="ngForm" (ngSubmit)="addTable()">
+    <div>
+      <label for="table-number">Numéro</label>
+      <input id="table-number" name="number" type="number" min="1" [(ngModel)]="tableDraft.number" required />
+    </div>
+    <div>
+      <label for="table-seats">Places</label>
+      <input
+        id="table-seats"
+        name="maxNumberOfGuests"
+        type="number"
+        min="1"
+        max="20"
+        [(ngModel)]="tableDraft.maxNumberOfGuests"
+        required
+      />
+    </div>
+    <div>
+      <label for="table-waiter">Serveur</label>
+      <select id="table-waiter" name="waiterId" [(ngModel)]="tableDraft.waiterId">
+        <option [ngValue]="null">Aucun</option>
+        @for (waiter of waiters(); track waiter.id) {
+          <option [ngValue]="waiter.id">{{ waiter.firstName }} {{ waiter.lastName }}</option>
+        }
+      </select>
+    </div>
+    <button type="submit" [disabled]="tableForm.invalid">Ajouter la table</button>
+  </form>
+
+  @if (tableMessage()) {
+    <p role="status">{{ tableMessage() }}</p>
+  }
+  @if (tableError()) {
+    <p role="alert">{{ tableError() }}</p>
+  }
+
+  @if (tablesLoading()) {
+    <p>Chargement des tables...</p>
+  } @else {
+    <ul class="tables-list">
+      @for (table of tables(); track table.id) {
+        <li class="tables-list__row" [class.tables-list__row--retiring]="table.retiring">
+          <strong>T{{ table.number }}</strong>
+          <label>
+            Places
+            <input
+              type="number"
+              min="1"
+              max="20"
+              [value]="table.maxNumberOfGuests"
+              (change)="setCapacity(table, +$any($event.target).value)"
+            />
+          </label>
+          <label>
+            Serveur
+            <select [value]="table.waiterId ?? ''" (change)="assignWaiter(table, $any($event.target).value)">
+              <option value="">Aucun</option>
+              @for (waiter of waiters(); track waiter.id) {
+                <option [value]="waiter.id" [selected]="waiter.id === table.waiterId">
+                  {{ waiter.firstName }} {{ waiter.lastName }}
+                </option>
+              }
+            </select>
+          </label>
+          <span class="tables-list__state">
+            @if (table.retiring) {
+              En retrait
+            } @else if (table.occupied) {
+              Occupée
+            } @else {
+              Libre
+            }
+          </span>
+          @if (table.retiring) {
+            <button type="button" class="tables-list__secondary" (click)="reactivate(table)">Réactiver</button>
+          }
+          <button type="button" class="staff-member__remove" (click)="removeTable(table)">Supprimer</button>
+        </li>
+      } @empty {
+        <li class="staff-group__empty">Aucune table.</li>
+      }
+    </ul>
   }
 </section>
 
@@ -103,8 +239,11 @@
 
 <section class="menu-settings">
   <p class="menu-settings__eyebrow">Configuration</p>
-  <h1>Options du restaurant</h1>
-  <p>Ajoutez les choix proposés pour chaque étape du repas, un choix par ligne.</p>
+  <h1>Menu</h1>
+  <p>
+    Un plat par ligne, avec ses ingrédients après « : » séparés par des virgules (le serveur pourra les
+    retirer). Exemple : <code>Salade composée : tomate, œuf, thon</code>
+  </p>
 
   @if (isLoading) {
     <p>Chargement du menu...</p>
@@ -121,7 +260,7 @@
         ></textarea>
       }
       <button type="submit" [disabled]="isSaving">
-        {{ isSaving ? 'Enregistrement...' : 'Enregistrer les options' }}
+        {{ isSaving ? 'Enregistrement...' : 'Enregistrer le menu' }}
       </button>
     </form>
   }

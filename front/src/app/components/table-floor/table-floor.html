@@ -1,0 +1,95 @@
+<section class="floor">
+  <div class="floor__header">
+    <h2>Salle</h2>
+    <p>
+      Vos tables sont mises en avant ({{ myTableCount() }}).
+      <span class="floor__legend floor__legend--free">Libre</span>
+      <span class="floor__legend floor__legend--reserved-soon">Réservée bientôt (30 min)</span>
+      <span class="floor__legend floor__legend--occupied">Occupée</span>
+    </p>
+  </div>
+
+  <form class="walk-in" (ngSubmit)="seatWalkIn()">
+    <strong>Clients sans réservation</strong>
+    <label>
+      Personnes
+      <input type="number" name="walkInGuests" min="1" [(ngModel)]="walkInGuests" required />
+    </label>
+    <span class="walk-in__hint">
+      Sélectionnez des tables libres ({{ walkInSelection().size }} / 3, {{ walkInCapacity() }} places)
+    </span>
+    <button
+      type="submit"
+      [disabled]="busy() || walkInSelection().size === 0 || walkInSelection().size > 3 || walkInCapacity() < walkInGuests"
+    >
+      Installer
+    </button>
+  </form>
+
+  @if (message()) {
+    <p class="floor__message" role="status">{{ message() }}</p>
+  }
+  @if (error()) {
+    <p class="floor__message floor__message--error" role="alert">{{ error() }}</p>
+  }
+
+  @if (loading()) {
+    <p>Chargement de la salle...</p>
+  } @else {
+    <ul class="floor__grid">
+      @for (cell of floor(); track cell.table.id) {
+        <li
+          class="table-card"
+          [class]="'table-card table-card--' + cell.state"
+          [class.table-card--mine]="cell.mine"
+          [class.table-card--selected]="walkInSelection().has(cell.table.id)"
+        >
+          <div class="table-card__top">
+            <span class="table-card__number">T{{ cell.table.number }}</span>
+            <span class="table-card__state">{{ stateLabels[cell.state] }}</span>
+          </div>
+          <p class="table-card__meta">
+            {{ cell.table.maxNumberOfGuests }} places ·
+            {{ cell.mine ? 'Votre table' : (cell.waiterName ?? 'Sans serveur') }}
+          </p>
+          @if (cell.table.retiring) {
+            <p class="table-card__retiring">En retrait</p>
+          }
+
+          @if (cell.reservation; as reservation) {
+            <p class="table-card__reservation">
+              {{ reservation.firstNameBooker }} {{ reservation.nameBooker }} · {{ reservation.howMany }} pers.
+              @if (cell.state === 'reserved-soon') {
+                à {{ reservation.date | date: 'HH:mm' }}
+              }
+            </p>
+          }
+
+          <div class="table-card__actions">
+            @if (cell.state === 'reserved-soon' && cell.canSeat && cell.reservation) {
+              <button type="button" (click)="seat(cell.reservation)" [disabled]="busy()">Installer</button>
+            }
+            @if (cell.state === 'occupied' && cell.reservation) {
+              <button type="button" (click)="takeOrder.emit(cell.reservation.id)">Commande</button>
+              <button type="button" class="secondary" (click)="free(cell.reservation)" [disabled]="busy()">
+                Libérer
+              </button>
+            }
+            @if (cell.selectable) {
+              <label class="table-card__select">
+                <input
+                  type="checkbox"
+                  [checked]="walkInSelection().has(cell.table.id)"
+                  (change)="toggleWalkInTable(cell.table.id)"
+                />
+                Sans réservation
+              </label>
+            }
+          </div>
+        </li>
+      } @empty {
+        <li class="floor__empty">Aucune table : le manager doit en ajouter.</li>
+      }
+    </ul>
+  }
+</section>

@@ -86,7 +86,7 @@
 
 .reservation-page__row {
   display: grid;
-  grid-template-columns: 1.2fr 1.5fr 0.8fr 1.2fr 0.9fr;
+  grid-template-columns: 1.5fr 0.7fr 1.2fr 0.9fr 1.2fr 0.9fr;
   align-items: center;
   padding: 1rem 1.2rem;
   border-bottom: 1px solid #e5e7eb;
@@ -154,4 +154,19 @@
   .reservation-page__row--head {
     display: none;
   }
+}
+
+.reservation-page__status--seated {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.reservation-page__status--completed {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.reservation-page__status--no_show {
+  background: #fee2e2;
+  color: #991b1b;
 }

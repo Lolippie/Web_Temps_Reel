@@ -3,6 +3,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import {
   CreateUserDto,
+  MenuCategory,
   StaffRole,
   USER_EVENTS,
   UserDto,
@@ -58,6 +59,13 @@ export class StaffService {
     );
   }
 
+  /** Types de plats d'un cuisinier. */
+  updateCookCategories(id: string, categories: MenuCategory[]): Observable<UserDto> {
+    return this.http
+      .patch<unknown>(`${this.apiUrl}/${id}/categories`, { categories })
+      .pipe(map((body) => userSchema.parse(body)));
+  }
+
   deleteUser(id: string): Observable<unknown> {
     return this.http.delete<unknown>(`${this.apiUrl}/${id}`);
   }
@@ -95,15 +103,19 @@ export class StaffService {
       this.hasConnectedOnce = true;
     };
 
-    this.eventSource.addEventListener(USER_EVENTS.CREATED, (event) => {
+    const upsert = (event: Event) => {
       const result = userSchema.safeParse(this.parseJson(event));
       if (!result.success) return;
 
       const user = result.data;
       this.usersState.update((users) =>
-        users.some((existing) => existing.id === user.id) ? users : [...users, user],
+        users.some((existing) => existing.id === user.id)
+          ? users.map((existing) => (existing.id === user.id ? user : existing))
+          : [...users, user],
       );
-    });
+    };
+    this.eventSource.addEventListener(USER_EVENTS.CREATED, upsert);
+    this.eventSource.addEventListener(USER_EVENTS.UPDATED, upsert);
 
     this.eventSource.addEventListener(USER_EVENTS.DELETED, (event) => {
       const result = userDeletedSchema.safeParse(this.parseJson(event));

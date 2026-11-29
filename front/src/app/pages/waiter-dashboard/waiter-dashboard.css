@@ -35,6 +35,15 @@
   cursor: pointer;
 }
 
+.tabs__badge {
+  margin-left: 0.4rem;
+  padding: 0.1rem 0.45rem;
+  font-size: 0.75rem;
+  color: #fff;
+  background: #16a34a;
+  border-radius: 999px;
+}
+
 .tabs button.active {
   color: #4f46e5;
   background: #fff;
@@ -48,6 +57,7 @@
 
   .tabs {
     display: flex;
+    flex-wrap: wrap;
   }
 
   .tabs button {

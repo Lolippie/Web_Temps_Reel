@@ -1,0 +1,123 @@
+<div class="orders">
+  <section class="orders__new">
+    <h2>Nouvelle commande</h2>
+
+    @if (seatedReservations().length === 0) {
+      <p class="orders__muted">Aucune table installée : installez des clients depuis l'onglet Salle.</p>
+    } @else {
+      <label for="order-reservation">Réservation / tables</label>
+      <select
+        id="order-reservation"
+        [ngModel]="selectedReservationId()"
+        (ngModelChange)="selectedReservationId.set($event)"
+      >
+        <option value="" disabled>Choisir...</option>
+        @for (option of seatedReservations(); track option.reservation.id) {
+          <option [value]="option.reservation.id">
+            {{ option.label }}{{ option.mine ? ' — vous' : '' }}
+          </option>
+        }
+      </select>
+
+      <div class="menu">
+        @for (section of menuSections(); track section.category) {
+          <div class="menu__section">
+            <h3>{{ categoryLabels[section.category] }}</h3>
+            @for (item of section.items; track item.name) {
+              <button type="button" class="menu__dish" (click)="addLine(section.category, item)">
+                + {{ item.name }}
+              </button>
+            } @empty {
+              <p class="orders__muted">Rien au menu.</p>
+            }
+          </div>
+        }
+      </div>
+
+      @if (lines().length > 0) {
+        <ul class="draft">
+          @for (line of lines(); track line.key) {
+            <li class="draft__line">
+              <div class="draft__head">
+                <span class="draft__category">{{ categoryLabels[line.category] }}</span>
+                <strong>{{ line.name }}</strong>
+                <input
+                  type="number"
+                  min="1"
+                  [value]="line.quantity"
+                  (change)="setQuantity(line.key, +$any($event.target).value)"
+                  [attr.aria-label]="'Quantité ' + line.name"
+                />
+                <button type="button" class="link" (click)="removeLine(line.key)" [attr.aria-label]="'Retirer ' + line.name">
+                  ×
+                </button>
+              </div>
+              @if (line.ingredients.length > 0) {
+                <div class="draft__ingredients">
+                  <span>Retirer :</span>
+                  @for (ingredient of line.ingredients; track ingredient) {
+                    <button
+                      type="button"
+                      class="chip"
+                      [class.chip--removed]="line.removedIngredients.includes(ingredient)"
+                      [attr.aria-pressed]="line.removedIngredients.includes(ingredient)"
+                      (click)="toggleIngredient(line.key, ingredient)"
+                    >
+                      {{ ingredient }}
+                    </button>
+                  }
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      }
+
+      <button
+        type="button"
+        (click)="send()"
+        [disabled]="sending() || !selectedReservationId() || lines().length === 0"
+      >
+        {{ sending() ? 'Envoi...' : 'Envoyer en cuisine' }}
+      </button>
+    }
+
+    @if (message()) {
+      <p class="orders__ok" role="status">{{ message() }}</p>
+    }
+    @if (error()) {
+      <p class="orders__error" role="alert">{{ error() }}</p>
+    }
+  </section>
+
+  <section class="orders__list">
+    <h2>Commandes en cours</h2>
+    @for (order of orders(); track order.id) {
+      <article class="order" [class.order--mine]="order.waiterId === waiter().id">
+        <header>
+          <strong>T{{ order.tableNumbers.join(', T') }}</strong>
+          <span>{{ order.reservationName }}</span>
+          <span class="orders__muted">{{ order.waiterName }} · {{ order.createdAt | date: 'HH:mm' }}</span>
+        </header>
+        <ul>
+          @for (item of order.items; track item.id) {
+            <li class="order__item" [class]="'order__item order__item--' + item.status">
+              <span>
+                {{ item.quantity }} × {{ item.name }}
+                @if (item.removedIngredients.length > 0) {
+                  <em>sans {{ item.removedIngredients.join(', ') }}</em>
+                }
+              </span>
+              <span class="order__status">{{ statusLabels[item.status] }}</span>
+              @if (item.status === 'ready') {
+                <button type="button" (click)="serve(item)">Servi</button>
+              }
+            </li>
+          }
+        </ul>
+      </article>
+    } @empty {
+      <p class="orders__muted">Aucune commande en cours.</p>
+    }
+  </section>
+</div>

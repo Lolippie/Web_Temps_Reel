@@ -6,15 +6,27 @@
   @if (waiter(); as current) {
     <app-chat-window [user]="current" />
 
-    <div class="tabs" role="tablist" aria-label="Filtre des réservations">
+    <div class="tabs" role="tablist" aria-label="Board serveur">
       <button
         type="button"
         role="tab"
-        [class.active]="tab() === 'all'"
-        [attr.aria-selected]="tab() === 'all'"
-        (click)="tab.set('all')"
+        [class.active]="tab() === 'floor'"
+        [attr.aria-selected]="tab() === 'floor'"
+        (click)="tab.set('floor')"
       >
-        Toutes les réservations
+        Salle
+      </button>
+      <button
+        type="button"
+        role="tab"
+        [class.active]="tab() === 'orders'"
+        [attr.aria-selected]="tab() === 'orders'"
+        (click)="tab.set('orders')"
+      >
+        Commandes
+        @if (readyCount() > 0) {
+          <span class="tabs__badge" [attr.aria-label]="readyCount() + ' plat(s) prêt(s)'">{{ readyCount() }} prêt(s)</span>
+        }
       </button>
       <button
         type="button"
@@ -25,10 +37,29 @@
       >
         Réservations du jour
       </button>
+      <button
+        type="button"
+        role="tab"
+        [class.active]="tab() === 'all'"
+        [attr.aria-selected]="tab() === 'all'"
+        (click)="tab.set('all')"
+      >
+        Toutes les réservations
+      </button>
     </div>
 
     <div role="tabpanel">
-      <app-reservation [todayOnly]="tab() === 'today'" />
+      @switch (tab()) {
+        @case ('floor') {
+          <app-table-floor [waiter]="current" (takeOrder)="openOrder($event)" />
+        }
+        @case ('orders') {
+          <app-waiter-orders [waiter]="current" [reservationId]="orderReservationId()" />
+        }
+        @default {
+          <app-reservation [todayOnly]="tab() === 'today'" />
+        }
+      }
     </div>
   }
 </section>

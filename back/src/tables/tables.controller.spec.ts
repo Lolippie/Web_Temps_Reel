@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { EventBus } from '../realtime/event-bus';
 import { TablesController } from './tables.controller';
 import { TablesService } from './tables.service';
 
@@ -8,7 +9,7 @@ describe('TablesController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [TablesController],
-      providers: [{ provide: TablesService, useValue: {} }],
+      providers: [{ provide: TablesService, useValue: {} }, EventBus],
     }).compile();
 
     controller = module.get<TablesController>(TablesController);
