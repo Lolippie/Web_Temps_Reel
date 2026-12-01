@@ -31,7 +31,7 @@ Application de gestion d'une crêperie bretonne **en temps réel** : les clients
    docker compose up -d --build
    ```
 
-3. **Ouvrir** <http://localhost>.
+3. **Ouvrir** <http://localhost:27380>.
 
 Au premier démarrage, le back applique les migrations puis crée les données de départ (`back/prisma/seed-data.ts`) :
 
@@ -44,13 +44,22 @@ Ces données ne sont créées que si la base est vide : un redémarrage n'écras
 
 ### Ports
 
-| Service | Adresse |
-| --- | --- |
-| Application (front + API via `/api`) | <http://localhost> |
-| API en direct | <http://localhost:4181> |
-| PostgreSQL | `localhost:15432` (modifiable avec `DB_HOST_PORT` dans `.env`) |
+| Service | Adresse par défaut | Variable `.env` |
+| --- | --- | --- |
+| Application (front + API via `/api`) | <http://localhost:27380> | `FRONT_HOST_PORT` |
+| API en direct | <http://localhost:27381> | `API_HOST_PORT` |
+| PostgreSQL | `localhost:27382` | `DB_HOST_PORT` |
 
-> PostgreSQL n'est pas exposé sur 5432 car ce port est souvent réservé par Windows (Hyper-V).
+Les ports habituels (80, 4181, 5432) sont souvent déjà pris par un autre serveur web, un autre projet Docker ou réservés par Windows (Hyper-V). Le projet utilise donc par défaut des ports peu courants, entre 1024 et 49151 et hors des plages réservées par Windows.
+
+**Erreur `port is already allocated` au démarrage ?** Un autre programme utilise déjà ce port. Choisir un autre port libre (entre 1024 et 49151) dans `.env`, par exemple `FRONT_HOST_PORT=28080`, puis relancer `docker compose up -d`. Pour trouver le programme en cause (PowerShell) :
+
+```powershell
+netstat -ano | findstr :27380                             # PID dans la dernière colonne
+netsh interface ipv4 show excludedportrange protocol=tcp  # plages réservées par Windows
+```
+
+Seuls les ports côté machine changent : à l'intérieur de Docker, le back écoute toujours sur 4181 et nginx sur 80. Le reste de l'application n'est donc pas impacté.
 
 ### Commandes utiles
 
@@ -173,7 +182,7 @@ Un audit complet du projet (spécifications, architecture, temps réel, absence 
 
 ### Limites de l'absence d'authentification
 
-Le choix décrit en section 2 convient à une **démonstration en local**. Toute l'API (REST, SSE, WebSocket) est publique : n'importe quel poste du réseau peut modifier le personnel, les tables, le menu ou les réservations, ou écrire dans le chat au nom d'un profil. Les ports `4181` (API) et `15432` (PostgreSQL) sont exposés sur la machine. Pour un déploiement accessible, il faudrait au minimum une connexion du personnel (code PIN par profil), des contrôles de rôle côté back et la fermeture de ces ports.
+Le choix décrit en section 2 convient à une **démonstration en local**. Toute l'API (REST, SSE, WebSocket) est publique : n'importe quel poste du réseau peut modifier le personnel, les tables, le menu ou les réservations, ou écrire dans le chat au nom d'un profil. Les ports de l'API (`27381`) et de PostgreSQL (`27382`) sont exposés sur la machine. Pour un déploiement accessible, il faudrait au minimum une connexion du personnel (code PIN par profil), des contrôles de rôle côté back et la fermeture de ces ports.
 
 ### Corrections prioritaires identifiées
 

@@ -9,9 +9,10 @@ services:
     volumes:
       - db_data:/var/lib/postgresql/data
     ports:
-      # 5432 est dans une plage de ports réservée par Windows (Hyper-V) :
-      # on expose Postgres sur 15432 côté machine (modifiable via DB_HOST_PORT).
-      - "${DB_HOST_PORT:-15432}:5432"
+      # Ports côté machine peu courants (plage 1024-49151, hors plages réservées
+      # par Windows/Hyper-V) pour éviter "port is already allocated".
+      # Modifiables dans .env : DB_HOST_PORT, API_HOST_PORT, FRONT_HOST_PORT.
+      - "${DB_HOST_PORT:-27382}:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
       interval: 5s
@@ -34,7 +35,7 @@ services:
       db:
         condition: service_healthy
     ports:
-      - "4181:4181"
+      - "${API_HOST_PORT:-27381}:4181"
 
   front:
     build:
@@ -44,7 +45,7 @@ services:
     depends_on:
       - back
     ports:
-      - "80:80"
+      - "${FRONT_HOST_PORT:-27380}:80"
 
 volumes:
   db_data:
