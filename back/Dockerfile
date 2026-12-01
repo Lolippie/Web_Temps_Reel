@@ -29,8 +29,10 @@ RUN npx prisma generate --schema=prisma/schema.prisma
 # Compilation NestJS
 RUN npm run build
 
-# Copie du moteur natif Prisma dans dist
-RUN cp /app/back/generated/prisma/libquery_engine-linux-musl-openssl-3.0.x.so.node \
+# Copie du moteur natif Prisma dans dist.
+# Son nom dépend de l'architecture de la machine (x86_64 : linux-musl-openssl-3.0.x,
+# ARM / Mac Apple Silicon : linux-musl-arm64-openssl-3.0.x), d'où le motif.
+RUN cp /app/back/generated/prisma/libquery_engine-*.so.node \
        /app/back/dist/generated/prisma/
 
 
