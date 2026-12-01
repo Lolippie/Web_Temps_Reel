@@ -20,7 +20,7 @@ describe('RoleSelector', () => {
       providers: [
         provideRouter([
           { path: 'client-dashboard', component: TestPage },
-          { path: 'waiter-dashboard', component: TestPage },
+          { path: 'waiter', component: TestPage },
           { path: 'cook-dashboard', component: TestPage },
           { path: 'manager-dashboard', component: TestPage },
         ]),
@@ -42,7 +42,7 @@ describe('RoleSelector', () => {
     const buttons = fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>;
     const paths = [
       '/client-dashboard',
-      '/waiter-dashboard',
+      '/waiter',
       '/cook-dashboard',
       '/manager-dashboard',
     ];

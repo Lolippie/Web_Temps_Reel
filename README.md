@@ -107,6 +107,9 @@ Choisir d'abord son profil (« Qui regarde ce board ? »), puis :
   - **Libérer** la table au départ des clients.
 - **Commandes** : choisir la réservation, puis commander en étapes — *boissons & entrées*, *plats*, *desserts*, *récapitulatif* — en retirant des ingrédients si besoin (allergies). Suivre l'avancement en cuisine et marquer **Servi** quand un plat est prêt (un badge signale les plats prêts).
 - **Réservations du jour / Toutes les réservations** : liste avec tables, serveur et statut.
+  - **Modifier** une réservation confirmée (nom, prénom, nombre de personnes, date, heure). La disponibilité du nouveau créneau s'affiche en direct, sans compter les tables que la réservation occupe déjà ; les tables sont réattribuées uniquement si la date, l'heure ou le nombre de personnes change. Si aucune table n'est libre, la modification est refusée et la réservation reste inchangée.
+  - **Annuler** une réservation confirmée : ses tables redeviennent disponibles pour ce créneau.
+  - Une réservation installée, terminée ou absente ne peut plus être modifiée ni annulée (on utilise *Libérer* au départ des clients). Le client, lui, ne peut ni modifier ni annuler sa réservation.
 - **Chat** (en bas à droite) : discuter avec les cuisiniers. La fenêtre se réduit ou passe en plein écran.
 
 ### Cuisinier
@@ -125,9 +128,21 @@ Choisir d'abord son profil, puis :
 | Technique | Utilisation |
 | --- | --- |
 | **SSE** (Server-Sent Events) | Réservations, tables, personnel et avancement des commandes poussés vers les boards |
-| **Long polling** | Disponibilité des tables pendant la réservation du client |
+| **Long polling** | Disponibilité des tables pendant la réservation du client et pendant la modification d'une réservation par un serveur |
 | **Short polling** | Board cuisinier, toutes les 30 secondes |
 | **WebSocket** | Chat entre serveurs et cuisiniers |
+
+Fonctionnement commun :
+
+- les événements sont émis **après** l'enregistrement en base (jamais pour une écriture annulée) ;
+- après une coupure, chaque flux SSE se reconnecte seul et recharge ses données ; le chat se reconnecte avec un délai croissant (1 à 15 s) ; le long polling relance après 3 s en cas d'erreur ;
+- les connexions sont partagées entre les composants d'un même onglet et fermées quand plus aucun écran ne les utilise.
+
+Limites connues :
+
+- un onglet serveur ouvre **4 flux SSE** ; les navigateurs limitent à 6 les connexions HTTP/1.1 vers un même hôte, tous onglets confondus. Avec beaucoup d'onglets ouverts en même temps, certains écrans peuvent rester bloqués : fermer des onglets ou utiliser plusieurs navigateurs ;
+- une nouvelle commande peut mettre jusqu'à 30 s à apparaître sur le board cuisinier (short polling) ;
+- les événements sont gérés en mémoire par le back : une seule instance du back est prévue.
 
 ---
 
@@ -140,3 +155,32 @@ shared/   Schémas Zod, types et règles métier partagés (front + back)
 ```
 
 Tests : `npm test` dans `back/`, `npx ng test` dans `front/`.
+
+---
+
+## 6. Audit technique
+
+Un audit complet du projet (spécifications, architecture, temps réel, absence d'authentification, bugs, qualité) est disponible dans [`AUDIT.md`](AUDIT.md).
+
+### Résultat des vérifications
+
+| Vérification | Résultat |
+| --- | --- |
+| Tests back (`npx jest`) | ✅ 12 suites, 52 tests passés |
+| Tests front (`npx ng test --watch=false`) | ✅ 9 fichiers, 12 tests passés |
+| Typage back et front (`tsc --noEmit`), build Angular | ✅ aucune erreur |
+| Lint back (`npx eslint "src/**/*.ts"`) | ❌ 8 erreurs restantes (formatage Prettier / CRLF dans `prisma`, `restaurant`, et un retour `any` dans `zod-validation.pipe.ts`) |
+
+### Limites de l'absence d'authentification
+
+Le choix décrit en section 2 convient à une **démonstration en local**. Toute l'API (REST, SSE, WebSocket) est publique : n'importe quel poste du réseau peut modifier le personnel, les tables, le menu ou les réservations, ou écrire dans le chat au nom d'un profil. Les ports `4181` (API) et `15432` (PostgreSQL) sont exposés sur la machine. Pour un déploiement accessible, il faudrait au minimum une connexion du personnel (code PIN par profil), des contrôles de rôle côté back et la fermeture de ces ports.
+
+### Corrections prioritaires identifiées
+
+1. Regrouper les flux SSE en un seul flux pour éviter la saturation des connexions du navigateur.
+2. Empêcher de libérer une table tant qu'il reste des plats non servis (sinon la commande reste affichée en cuisine).
+3. Rendre atomiques le passage automatique en « absente » et le changement de statut des plats.
+4. Rendre le build Docker du front reproductible (`npm ci`) et ne plus exposer les ports de l'API et de la base.
+5. Corriger les erreurs de lint restantes.
+
+Déjà corrigé depuis l'audit : la modification et l'annulation d'une réservation sont réservées aux réservations confirmées (plus de tables restées occupées par erreur), une réservation ne peut plus être déplacée dans le passé, et le code inutilisé a été supprimé (module `auth`, pages et composants vides, routes en double, dépendances `class-validator` / `class-transformer` / `supertest`, test e2e « Hello World »).

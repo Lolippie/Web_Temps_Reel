@@ -32,19 +32,6 @@
   font-size: clamp(2rem, 3vw, 2.6rem);
 }
 
-.reservation-page__button {
-  display: inline-block;
-  padding: 0.8rem 1.1rem;
-  border-radius: 0.75rem;
-  text-decoration: none;
-  font-weight: 600;
-}
-
-.reservation-page__button--secondary {
-  background: var(--line);
-  color: var(--ink);
-}
-
 .reservation-page__stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -96,6 +83,60 @@
   border-bottom: none;
 }
 
+.reservation-page__row--manageable {
+  grid-template-columns: 1.5fr 0.7fr 1.2fr 0.9fr 1.2fr 0.9fr 1.3fr;
+}
+
+.reservation-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.reservation-page__action {
+  padding: 0.4rem 0.7rem;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--line);
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.reservation-page__action:hover:not(:disabled) {
+  background: var(--line-strong);
+}
+
+.reservation-page__action--danger {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.reservation-page__action--danger:hover:not(:disabled) {
+  color: var(--on-primary);
+  background: var(--danger);
+}
+
+.reservation-page__action:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.reservation-page__message {
+  margin: 0 0 1rem;
+  padding: 0.8rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.reservation-page__message--error {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
 .reservation-page__row--head {
   background: var(--surface-alt);
   font-weight: 700;
@@ -114,16 +155,6 @@
 .reservation-page__status--confirmed {
   background: var(--success-soft);
   color: var(--success);
-}
-
-.reservation-page__status--pending {
-  background: var(--warning-soft);
-  color: var(--warning);
-}
-
-.reservation-page__status--cancelled {
-  background: var(--danger-soft);
-  color: var(--danger);
 }
 
 .reservation-page__empty {

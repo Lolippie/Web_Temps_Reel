@@ -49,6 +49,7 @@ export class TablesController {
   /**
    * Long polling de disponibilité :
    * GET /tables/availability?date=<ISO>&howMany=<n>&version=<dernière version reçue>
+   * (&excludeReservationId=<id> quand un serveur modifie une réservation)
    */
   @Get('availability')
   availability(
@@ -61,7 +62,11 @@ export class TablesController {
     response.on('close', () => abortController.abort());
 
     return this.tablesService.waitForAvailability(
-      { date: query.date, howMany: query.howMany },
+      {
+        date: query.date,
+        howMany: query.howMany,
+        excludeReservationId: query.excludeReservationId,
+      },
       query.version,
       abortController.signal,
     );

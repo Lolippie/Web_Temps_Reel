@@ -40,7 +40,7 @@ describe('ReservationCreationForm', () => {
     expect(component).toBeTruthy();
   });
 
-  it('shows the created reservation details without hiding the form', () => {
+  it('replaces the form with the created reservation details', () => {
     const reservation: ReservationDto = {
       id: 'reservation-id',
       nameBooker: 'Alex',
@@ -54,8 +54,10 @@ describe('ReservationCreationForm', () => {
     };
     reservationService.createReservation.mockReturnValue(of(reservation));
     component.nameBooker = reservation.nameBooker;
+    component.firstNameBooker = reservation.firstNameBooker;
     component.howMany = reservation.howMany;
-    component.date = '2026-11-03T19:00';
+    component.date = '2026-11-03';
+    component.time = '19:00';
 
     component.createReservation();
     fixture.detectChanges();
@@ -66,7 +68,7 @@ describe('ReservationCreationForm', () => {
     expect(confirmation.textContent).toContain('Nombre de personnes : 2');
     expect(confirmation.textContent).toContain('03/11/2026');
     expect(confirmation.textContent).toContain('19:00');
-    expect(fixture.nativeElement.querySelector('form')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('form')).toBeNull();
   });
 
   it('shows the specific message when no tables are available', () => {

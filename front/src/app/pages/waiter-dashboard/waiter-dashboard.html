@@ -57,7 +57,7 @@
           <app-waiter-orders [waiter]="current" [reservationId]="orderReservationId()" />
         }
         @default {
-          <app-reservation [todayOnly]="tab() === 'today'" />
+          <app-reservation [todayOnly]="tab() === 'today'" [manageable]="true" />
         }
       }
     </div>

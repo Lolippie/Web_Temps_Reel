@@ -1,4 +1,3 @@
-export * from './schemas/auth.schema';
 export * from './schemas/user.schema';
 export * from './schemas/reservation.schema';
 export * from './schemas/restaurant.schema';
@@ -11,4 +10,5 @@ export * from './utils/menu';
 export * from './utils/reservation-timing';
 export * from './utils/table-allocation';
 export * from './utils/floor';
+export * from './utils/time-slots';
 export * from './types/ui';

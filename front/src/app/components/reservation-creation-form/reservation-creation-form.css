@@ -1,10 +1,9 @@
-/* Variables */
+/* Variables locales (alias des couleurs du thème ; --primary, --muted, etc.
+   viennent directement de :root : les redéfinir ici avec var() d'elles-mêmes
+   les rendrait invalides) */
 :host {
-  --primary: var(--primary);
-  --primary-hover: var(--primary-hover);
   --border: var(--line-strong);
   --text: var(--ink);
-  --muted: var(--muted);
   --error: var(--danger);
   --bg: var(--surface);
 
@@ -148,8 +147,6 @@ button:disabled {
 
 /* Confirmation de réservation */
 .reservation-confirmation {
-  --success: var(--success);
-
   display: flex;
   flex-direction: column;
   gap: 0.75rem;

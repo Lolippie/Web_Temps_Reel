@@ -11,7 +11,7 @@ describe('App', () => {
     }).compileComponents();
   });
 
-  it('starts on the role dashboard with the role selector above it', async () => {
+  it('starts on the home page with the role selector above it', async () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     const router = TestBed.inject(Router);
@@ -20,8 +20,8 @@ describe('App', () => {
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(router.url).toBe('/dashboard');
+    expect(router.url).toBe('/home');
     expect(compiled.querySelector('app-role-selector')).toBeTruthy();
-    expect(compiled.querySelector('app-client-dashboard')).toBeTruthy();
+    expect(compiled.querySelector('app-home')).toBeTruthy();
   });
 });

@@ -21,9 +21,16 @@ export class TableAvailabilityService {
    * dernière `version` connue ; le serveur la garde ouverte jusqu'au
    * prochain changement (ou timeout).
    *
+   * `excludeReservationId` : réservation en cours de modification, dont les
+   * tables actuelles doivent compter comme libres.
+   *
    * Se désabonner annule la requête en cours (le serveur libère l'attente).
    */
-  watchAvailability(date: Date, howMany: number): Observable<TableAvailabilityDto> {
+  watchAvailability(
+    date: Date,
+    howMany: number,
+    excludeReservationId?: string,
+  ): Observable<TableAvailabilityDto> {
     return new Observable<TableAvailabilityDto>((subscriber) => {
       let version: string | undefined;
       let stopped = false;
@@ -42,6 +49,9 @@ export class TableAvailabilityService {
           .set('howMany', howMany);
         if (version) {
           params = params.set('version', version);
+        }
+        if (excludeReservationId) {
+          params = params.set('excludeReservationId', excludeReservationId);
         }
 
         request = this.http.get<unknown>(this.apiUrl, { params }).subscribe({

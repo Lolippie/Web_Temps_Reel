@@ -1,0 +1,103 @@
+<form class="edit-form" #editForm="ngForm" (ngSubmit)="save()">
+  <h3 class="edit-form__title">
+    Modifier la réservation de {{ reservation().firstNameBooker }} {{ reservation().nameBooker }}
+  </h3>
+
+  <div class="edit-form__grid">
+    <label>
+      Nom
+      <input
+        type="text"
+        name="nameBooker"
+        [ngModel]="nameBooker()"
+        (ngModelChange)="nameBooker.set($event)"
+        required
+      />
+    </label>
+
+    <label>
+      Prénom
+      <input
+        type="text"
+        name="firstNameBooker"
+        [ngModel]="firstNameBooker()"
+        (ngModelChange)="firstNameBooker.set($event)"
+        required
+      />
+    </label>
+
+    <label>
+      Personnes
+      <input
+        type="number"
+        name="howMany"
+        min="1"
+        [ngModel]="howMany()"
+        (ngModelChange)="howMany.set($event)"
+        required
+      />
+    </label>
+
+    <label>
+      Date
+      <input
+        type="date"
+        name="day"
+        [min]="today"
+        [ngModel]="day()"
+        (ngModelChange)="onDayChange($event)"
+        required
+      />
+    </label>
+
+    <label>
+      Heure
+      <select name="time" [ngModel]="time()" (ngModelChange)="time.set($event)" required>
+        @for (slot of timeSlots(); track slot) {
+          <option [value]="slot">{{ slot }}</option>
+        }
+      </select>
+    </label>
+  </div>
+
+  <!-- Disponibilité du nouveau créneau, mise à jour en temps réel (long polling) -->
+  @if (slotChanged()) {
+    <div class="edit-form__availability" role="status" aria-live="polite">
+      @if (availability(); as current) {
+        @if (current.available) {
+          <p class="edit-form__ok">
+            Tables disponibles pour {{ current.howMany }} pers. le
+            {{ current.date | date: 'dd/MM à HH:mm' }} : les tables seront réattribuées.
+          </p>
+        } @else {
+          <p class="edit-form__ko">
+            Aucune table disponible pour {{ current.howMany }} pers. le
+            {{ current.date | date: 'dd/MM à HH:mm' }}. Choisissez un autre créneau.
+          </p>
+        }
+      } @else {
+        <p>Vérification des tables disponibles...</p>
+      }
+    </div>
+  }
+
+  @if (error()) {
+    <p class="edit-form__ko" role="alert">{{ error() }}</p>
+  }
+
+  <div class="edit-form__actions">
+    <button type="button" class="edit-form__secondary" (click)="closed.emit(null)">Fermer</button>
+    <button
+      type="submit"
+      [disabled]="
+        saving() ||
+        editForm.invalid ||
+        !time() ||
+        !hasChanges() ||
+        (slotChanged() && availability()?.available === false)
+      "
+    >
+      {{ saving() ? 'Enregistrement...' : 'Enregistrer' }}
+    </button>
+  </div>
+</form>

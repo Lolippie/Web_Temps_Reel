@@ -18,8 +18,6 @@
     "@angular/platform-browser": "^21.2.0",
     "@angular/router": "^21.2.0",
     "@web-temps-reel/shared": "file:../shared",
-    "class-transformer": "^0.5.1",
-    "class-validator": "^0.15.1",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },

@@ -4,6 +4,7 @@ export const RESERVATION_ERROR_CODES = {
   NO_TABLES_AVAILABLE: 'RESERVATION_NO_TABLES_AVAILABLE',
   INVALID_STATUS: 'RESERVATION_INVALID_STATUS',
   TABLES_NOT_FREE: 'RESERVATION_TABLES_NOT_FREE',
+  PAST_DATE: 'RESERVATION_PAST_DATE',
 } as const;
 
 export const RESERVATION_ERROR_MESSAGES = {
@@ -11,6 +12,7 @@ export const RESERVATION_ERROR_MESSAGES = {
     'Aucune combinaison de tables disponible pour cette date et cette heure (maximum 3 tables).',
   INVALID_STATUS: 'Cette action n’est pas possible pour le statut actuel de la réservation.',
   TABLES_NOT_FREE: 'Ces tables ne sont pas libres ou n’ont pas assez de places.',
+  PAST_DATE: 'Cette date et cette heure sont déjà passées.',
 } as const;
 
 /** Cycle de vie d'une réservation. */

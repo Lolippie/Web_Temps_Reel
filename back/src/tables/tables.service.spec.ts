@@ -202,6 +202,19 @@ describe('TablesService', () => {
     expect(result.version).not.toBe(initial.version);
   });
 
+  it('ignores the reservation being modified when checking availability', async () => {
+    await service.getAvailability({
+      date: new Date('2026-12-01T19:00:00Z'),
+      howMany: 2,
+      excludeReservationId: 'r-1',
+    });
+
+    const [[query]] = prismaMock.reservation.findMany.mock.calls as unknown as [
+      [{ where: { id?: unknown } }],
+    ];
+    expect(query.where.id).toEqual({ not: 'r-1' });
+  });
+
   it('releases the long polling request when the client disconnects', async () => {
     const criteria = { date: new Date('2026-12-01T19:00:00Z'), howMany: 2 };
     const initial = await service.getAvailability(criteria);

@@ -265,11 +265,13 @@ export class TablesService {
   async getAvailability({
     date,
     howMany,
+    excludeReservationId,
   }: AvailabilityCriteria): Promise<TableAvailabilityDto> {
     const { freeTables, reservationsByWaiter } = await this.findFreeTables(
       this.prisma,
       date,
       howMany,
+      { excludeReservationId },
     );
     const allocation = allocateTables(
       freeTables,

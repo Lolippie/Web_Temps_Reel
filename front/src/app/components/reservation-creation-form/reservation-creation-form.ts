@@ -6,10 +6,13 @@ import { debounceTime, distinctUntilChanged, of, Subject, Subscription, switchMa
 
 import {
   CreateReservationDto,
+  formatLocalDate,
   RESERVATION_ERROR_CODES,
   RESERVATION_ERROR_MESSAGES,
   ReservationDto,
+  reservationTimeSlots,
   TableAvailabilityDto,
+  toLocalDateTime,
   type AvailabilityCriteria,
 } from '@web-temps-reel/shared';
 import { ReservationService } from '../../services/reservation';
@@ -37,7 +40,7 @@ export class ReservationCreationForm implements OnInit, OnDestroy {
   availabilityLoading = false;
 
   // Date initialisée à aujourd'hui
-  today = this.formatDate(new Date());
+  today = formatLocalDate(new Date());
   date = this.today;
 
   // Heure initialisée au premier créneau disponible
@@ -45,24 +48,7 @@ export class ReservationCreationForm implements OnInit, OnDestroy {
 
   // Créneaux disponibles selon la date sélectionnée
   get timeSlots(): string[] {
-    const now = new Date();
-
-    const startMinutes =
-      this.date === this.today
-        ? Math.max(11 * 60, Math.ceil((now.getHours() * 60 + now.getMinutes()) / 15) * 15)
-        : 11 * 60;
-
-    const endMinutes = 21 * 60 + 30;
-    const slots: string[] = [];
-
-    for (let minutes = startMinutes; minutes <= endMinutes; minutes += 15) {
-      const hours = Math.floor(minutes / 60);
-      const remainingMinutes = minutes % 60;
-
-      slots.push(`${String(hours).padStart(2, '0')}:${String(remainingMinutes).padStart(2, '0')}`);
-    }
-
-    return slots;
+    return reservationTimeSlots(this.date, new Date());
   }
 
   isLoading = false;
@@ -121,7 +107,7 @@ export class ReservationCreationForm implements OnInit, OnDestroy {
       nameBooker: this.nameBooker,
       firstNameBooker: this.firstNameBooker,
       howMany: this.howMany,
-      date: new Date(`${this.date}T${this.time}:00`),
+      date: toLocalDateTime(this.date, this.time),
     };
 
     this.isLoading = true;
@@ -144,14 +130,6 @@ export class ReservationCreationForm implements OnInit, OnDestroy {
     });
   }
 
-  private formatDate(date: Date): string {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-
-    return `${year}-${month}-${day}`;
-  }
-
   /** Relance le long polling avec le créneau et le nombre de personnes courants. */
   private refreshAvailability(): void {
     const howMany = Number(this.howMany);
@@ -161,7 +139,7 @@ export class ReservationCreationForm implements OnInit, OnDestroy {
     }
 
     this.availabilityCriteria$.next({
-      date: new Date(`${this.date}T${this.time}:00`),
+      date: toLocalDateTime(this.date, this.time),
       howMany,
     });
   }

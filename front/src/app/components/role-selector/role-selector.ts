@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Output } from '@angular/core';
+import { Component } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 
 @Component({
@@ -7,6 +7,4 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
   templateUrl: './role-selector.html',
   styleUrl: './role-selector.css',
 })
-export class RoleSelector {
-
-}
+export class RoleSelector {}

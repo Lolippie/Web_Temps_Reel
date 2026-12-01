@@ -5,20 +5,17 @@ export const routes: Routes = [
   {
     path: 'home',
     loadComponent: () => import('./pages/home/home').then((m) => m.Home),
-  },{
-  path: 'waiter',
-  loadComponent: () =>
-    import('./pages/waiter-dashboard/waiter-dashboard')
-      .then(m => m.WaiterDashboard),
-  children: [
-    {
-      path: 'reservation',
-      loadComponent: () =>
-        import('./pages/reservation/reservation')
-          .then(m => m.Reservation)
-    }
-  ]
-},
+  },
+  {
+    path: 'client-dashboard',
+    loadComponent: () =>
+      import('./pages/client-dashboard/client-dashboard').then((m) => m.ClientDashboard),
+  },
+  {
+    path: 'waiter',
+    loadComponent: () =>
+      import('./pages/waiter-dashboard/waiter-dashboard').then((m) => m.WaiterDashboard),
+  },
   {
     path: 'cook-dashboard',
     loadComponent: () =>
@@ -28,26 +25,5 @@ export const routes: Routes = [
     path: 'manager-dashboard',
     loadComponent: () =>
       import('./pages/manager-dashboard/manager-dashboard').then((m) => m.ManagerDashboard),
-  },
-  {
-    path: 'client-dashboard',
-    loadComponent: () =>
-      import('./pages/client-dashboard/client-dashboard').then((m) => m.ClientDashboard),
-  },
-  {
-    path: 'home',
-    loadComponent: () => import('./pages/home/home').then((m) => m.Home),
-  },
-  {
-    path: 'orders',
-    loadComponent: () => import('./pages/orders/orders').then((m) => m.Orders),
-  },
-  {
-    path: 'users',
-    loadComponent: () => import('./pages/users/users').then((m) => m.Users),
-  },
-  {
-    path: 'reservation',
-    loadComponent: () => import('./pages/reservation/reservation').then((m) => m.Reservation),
   },
 ];

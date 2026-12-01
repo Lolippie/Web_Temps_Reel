@@ -17,6 +17,13 @@
     </div>
   </div>
 
+  @if (actionMessage()) {
+    <p class="reservation-page__message" role="status">{{ actionMessage() }}</p>
+  }
+  @if (actionError()) {
+    <p class="reservation-page__message reservation-page__message--error" role="alert">{{ actionError() }}</p>
+  }
+
   @if (isLoading()) {
     <div class="reservation-page__empty">Chargement des réservations...</div>
   } @else if (errorMessage()) {
@@ -27,17 +34,23 @@
     </div>
   } @else {
     <div class="reservation-page__table">
-      <div class="reservation-page__row reservation-page__row--head">
+      <div
+        class="reservation-page__row reservation-page__row--head"
+        [class.reservation-page__row--manageable]="manageable()"
+      >
         <span>Client</span>
         <span>Couverts</span>
         <span>Date et heure</span>
         <span>Tables</span>
         <span>Serveur</span>
         <span>Statut</span>
+        @if (manageable()) {
+          <span>Actions</span>
+        }
       </div>
 
       @for (reservation of displayedReservations(); track reservation.id) {
-        <div class="reservation-page__row">
+        <div class="reservation-page__row" [class.reservation-page__row--manageable]="manageable()">
           <span>{{ reservation.firstNameBooker }} {{ reservation.nameBooker }}</span>
           <span>{{ reservation.howMany }}</span>
           <span>{{ reservation.date | date: 'dd/MM/yyyy HH:mm' }}</span>
@@ -46,7 +59,33 @@
           <span class="reservation-page__status" [class]="'reservation-page__status reservation-page__status--' + reservation.status">
             {{ statusLabels[reservation.status] }}
           </span>
+          @if (manageable()) {
+            <span class="reservation-page__actions">
+              @if (canManage(reservation)) {
+                <button
+                  type="button"
+                  class="reservation-page__action"
+                  [disabled]="busyId() === reservation.id || editingId() === reservation.id"
+                  (click)="startEdit(reservation)"
+                >
+                  Modifier
+                </button>
+                <button
+                  type="button"
+                  class="reservation-page__action reservation-page__action--danger"
+                  [disabled]="busyId() === reservation.id"
+                  (click)="cancelReservation(reservation)"
+                >
+                  Annuler
+                </button>
+              }
+            </span>
+          }
         </div>
+
+        @if (editingId() === reservation.id && canManage(reservation)) {
+          <app-reservation-edit-form [reservation]="reservation" (closed)="onEditClosed($event)" />
+        }
       }
     </div>
   }

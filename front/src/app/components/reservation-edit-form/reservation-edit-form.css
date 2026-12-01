@@ -1,0 +1,96 @@
+.edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1rem 1.2rem;
+  background: var(--surface-alt);
+  border-top: 1px dashed var(--line-strong);
+}
+
+.edit-form__title {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.edit-form__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.75rem;
+}
+
+.edit-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.edit-form input,
+.edit-form select {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  font: inherit;
+  font-weight: 400;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-sizing: border-box;
+}
+
+.edit-form input:focus,
+.edit-form select:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-ring);
+}
+
+.edit-form__availability p,
+.edit-form p {
+  margin: 0;
+}
+
+.edit-form__ok {
+  color: var(--success);
+}
+
+.edit-form__ko {
+  color: var(--danger);
+}
+
+.edit-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
+.edit-form button {
+  padding: 0.6rem 1rem;
+  font: inherit;
+  font-weight: 600;
+  color: var(--on-primary);
+  background: var(--primary);
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.edit-form button:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+.edit-form button:disabled {
+  background: var(--primary-disabled);
+  cursor: not-allowed;
+}
+
+.edit-form .edit-form__secondary {
+  color: var(--ink);
+  background: var(--line);
+}
+
+.edit-form .edit-form__secondary:hover:not(:disabled) {
+  background: var(--line-strong);
+}

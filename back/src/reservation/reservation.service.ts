@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -95,27 +96,40 @@ export class ReservationService implements OnModuleInit, OnModuleDestroy {
     return toReservationDto(await this.findReservation(this.prisma, id));
   }
 
+  /**
+   * Modification d'une réservation par un serveur, tant que les clients ne
+   * sont pas installés. Les tables sont réattribuées seulement si la date ou
+   * le nombre de personnes change, selon la disponibilité du nouveau créneau.
+   */
   async update(id: string, dto: UpdateReservationDto): Promise<ReservationDto> {
-    const allocationChanged =
-      dto.date !== undefined || dto.howMany !== undefined;
+    const now = new Date();
 
     const reservation = await this.prisma.$transaction(async (tx) => {
       await this.lockRestaurant(tx);
       const current = await this.findReservation(tx, id);
+      if (current.status !== ReservationStatus.CONFIRMED) {
+        this.throwInvalidStatus();
+      }
+
+      const date = dto.date === undefined ? current.date : new Date(dto.date);
+      const howMany = dto.howMany ?? current.howMany;
+      const dateChanged = date.getTime() !== current.date.getTime();
+      if (dateChanged && date.getTime() < now.getTime()) {
+        throw new BadRequestException({
+          code: RESERVATION_ERROR_CODES.PAST_DATE,
+          message: RESERVATION_ERROR_MESSAGES.PAST_DATE,
+        });
+      }
+
       const data: Prisma.ReservationUpdateInput = {
         nameBooker: dto.nameBooker,
         firstNameBooker: dto.firstNameBooker,
-        howMany: dto.howMany,
-        date: dto.date === undefined ? undefined : new Date(dto.date),
+        howMany,
+        date,
       };
 
-      if (allocationChanged) {
-        const allocation = await this.allocate(
-          tx,
-          dto.date === undefined ? current.date : new Date(dto.date),
-          dto.howMany ?? current.howMany,
-          current.id,
-        );
+      if (dateChanged || howMany !== current.howMany) {
+        const allocation = await this.allocate(tx, date, howMany, current.id);
         data.waiter = allocation.waiterId
           ? { connect: { id: allocation.waiterId } }
           : { disconnect: true };
@@ -134,18 +148,18 @@ export class ReservationService implements OnModuleInit, OnModuleDestroy {
     return this.publish(RESERVATION_EVENTS.UPDATED, reservation);
   }
 
+  /**
+   * Annulation par un serveur, tant que les clients ne sont pas installés :
+   * les tables redeviennent disponibles pour ce créneau.
+   */
   async remove(id: string): Promise<{ id: string }> {
-    const reservation = await this.findReservation(this.prisma, id);
-    await this.prisma.reservation.delete({ where: { id } });
-
-    if (reservation.status === ReservationStatus.SEATED) {
-      const tables = await this.tablesService.setOccupied(
-        this.prisma,
-        reservation.tables.map(({ id: tableId }) => tableId),
-        false,
-      );
-      this.tablesService.publishTables(tables);
-    }
+    await this.prisma.$transaction(async (tx) => {
+      const current = await this.findReservation(tx, id);
+      if (current.status !== ReservationStatus.CONFIRMED) {
+        this.throwInvalidStatus();
+      }
+      await tx.reservation.delete({ where: { id } });
+    });
 
     this.events.emit('reservations', RESERVATION_EVENTS.DELETED, { id });
     this.tableAvailability.notifyChange();

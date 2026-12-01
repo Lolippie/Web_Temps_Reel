@@ -60,6 +60,8 @@ export const tableAvailabilityQuerySchema = z.object({
   date: z.coerce.date(),
   howMany: z.coerce.number().int().positive(),
   version: z.string().optional(),
+  /** Réservation en cours de modification : ses propres tables comptent comme libres. */
+  excludeReservationId: z.string().optional(),
 });
 
 export const availableTableSchema = z.object({
@@ -93,6 +95,8 @@ export type TableAvailabilityDto = z.output<typeof tableAvailabilitySchema>;
 export interface AvailabilityCriteria {
   date: Date;
   howMany: number;
+  /** Réservation modifiée, à ne pas compter comme bloquante. */
+  excludeReservationId?: string;
 }
 
 /** Capacité d'une table, utilisée pour choisir les tables d'une réservation. */

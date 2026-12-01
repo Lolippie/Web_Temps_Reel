@@ -51,10 +51,16 @@ describe('ReservationService', () => {
         ),
       ),
       findUnique: jest.fn(() => Promise.resolve(stored)),
-      update: jest.fn(({ data }: { data: Record<string, unknown> }) =>
-        Promise.resolve({ ...stored, ...data }),
-      ),
+      update: jest.fn(({ data }: { data: Record<string, unknown> }) => {
+        const tables = data.tables as { set: { id: string }[] } | undefined;
+        return Promise.resolve({
+          ...stored,
+          ...data,
+          tables: tables ? tables.set : stored?.tables,
+        });
+      }),
       findMany: jest.fn(() => Promise.resolve([])),
+      delete: jest.fn(() => Promise.resolve(stored)),
     },
   };
   const prismaMock = {
@@ -182,6 +188,97 @@ describe('ReservationService', () => {
       service.createWalkIn({ howMany: 5, tableIds: ['t1'] }),
     ).rejects.toMatchObject({
       response: { code: RESERVATION_ERROR_CODES.TABLES_NOT_FREE },
+    });
+  });
+
+  describe('modification and cancellation by a waiter', () => {
+    const tomorrowEvening = new Date(Date.now() + 24 * 60 * MIN);
+    /** Données envoyées au dernier `reservation.update`. */
+    const updateData = () =>
+      (
+        tx.reservation.update.mock.calls.at(-1) as unknown as [
+          { data: Record<string, unknown> },
+        ]
+      )[0].data;
+
+    it('moves a reservation to a new slot, on the tables free at that time', async () => {
+      stored = record();
+      const reservation = await service.update('r-1', {
+        date: tomorrowEvening,
+        howMany: 2,
+      });
+
+      expect(tablesServiceMock.findFreeTables).toHaveBeenCalledWith(
+        tx,
+        tomorrowEvening,
+        2,
+        { excludeReservationId: 'r-1' },
+      );
+      expect(updateData()).toMatchObject({
+        tables: { set: [{ id: 't2' }] },
+        waiter: { connect: { id: 'bob' } },
+      });
+      expect(reservation.howMany).toBe(2);
+      expect(events.at(-1)?.type).toBe(RESERVATION_EVENTS.UPDATED);
+    });
+
+    it('keeps the tables when only the name changes', async () => {
+      stored = record();
+      await service.update('r-1', { nameBooker: 'Martin' });
+
+      expect(tablesServiceMock.findFreeTables).not.toHaveBeenCalled();
+      expect(updateData()).toMatchObject({ nameBooker: 'Martin' });
+      expect(updateData()).not.toHaveProperty('tables');
+    });
+
+    it('refuses the change when no tables are free on the new slot', async () => {
+      stored = record();
+      await expect(
+        service.update('r-1', { date: tomorrowEvening, howMany: 20 }),
+      ).rejects.toMatchObject({
+        response: { code: RESERVATION_ERROR_CODES.NO_TABLES_AVAILABLE },
+      });
+      expect(tx.reservation.update).not.toHaveBeenCalled();
+    });
+
+    it('refuses to move a reservation to a past date', async () => {
+      stored = record();
+      await expect(
+        service.update('r-1', { date: new Date(Date.now() - 60 * MIN) }),
+      ).rejects.toMatchObject({
+        response: { code: RESERVATION_ERROR_CODES.PAST_DATE },
+        status: 400,
+      });
+    });
+
+    it('refuses to change a reservation once the guests are seated', async () => {
+      stored = record({ status: 'SEATED', seatedAt: new Date() });
+      await expect(service.update('r-1', { howMany: 2 })).rejects.toMatchObject(
+        {
+          response: { code: RESERVATION_ERROR_CODES.INVALID_STATUS },
+        },
+      );
+    });
+
+    it('cancels a confirmed reservation and frees its slot', async () => {
+      stored = record();
+      expect(await service.remove('r-1')).toEqual({ id: 'r-1' });
+
+      expect(tx.reservation.delete).toHaveBeenCalledWith({
+        where: { id: 'r-1' },
+      });
+      expect(events.at(-1)).toEqual({
+        type: RESERVATION_EVENTS.DELETED,
+        data: { id: 'r-1' },
+      });
+    });
+
+    it('refuses to cancel a reservation once the guests are seated', async () => {
+      stored = record({ status: 'SEATED', seatedAt: new Date() });
+      await expect(service.remove('r-1')).rejects.toMatchObject({
+        response: { code: RESERVATION_ERROR_CODES.INVALID_STATUS },
+      });
+      expect(tx.reservation.delete).not.toHaveBeenCalled();
     });
   });
 
