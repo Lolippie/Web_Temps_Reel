@@ -17,13 +17,13 @@ Application de gestion d'une crêperie bretonne **en temps réel** : les clients
 
 ### Étapes
 
-1. **Créer un fichier `.env` à la racine du projet** (il n'est pas versionné) :
+1. **Créer le fichier `.env` à la racine du projet** (il n'est pas versionné) à partir de l'exemple fourni :
 
-   ```env
-   DB_USER=galette
-   DB_PASSWORD=change-moi
-   DB_NAME=galette
+   ```bash
+   cp .env.example .env
    ```
+
+   Les valeurs de `.env.example` suffisent pour une démonstration en local.
 
 2. **Construire et démarrer** :
 
